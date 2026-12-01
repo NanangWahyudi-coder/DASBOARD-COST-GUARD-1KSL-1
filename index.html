@@ -56,7 +56,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN BIAYA & PERMINTAAN BARANG-JASA KEBUN SEI SILAU</h1>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
                         <span id="excel-status-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             Mode: Data Bawaan (Upload Excel untuk Sinkronisasi)
                         </span>
@@ -455,32 +455,63 @@
             {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021014KS", "uraian": "ks.Pengangkutan ke Pabrik", "anggaran": 3154770000, "sd_permintaan": 2681555000, "sisa": 473215000, "status": "Process"}
         ];
 
-        let BIAYA_KEBUN_DATA = [
-            {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
-            {"kategori": "Pemel. Tanaman", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
-            {"kategori": "Pemupukan", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
-            {"kategori": "Panen", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
-            {"kategori": "Pengangkutan ke Pabrik", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
-            {"kategori": "Biaya Overhead", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
-            {"kategori": "Pengolahan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
-            {"kategori": "Total Cash Cost", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": true},
-            {"kategori": "Penyusutan", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
-            {"kategori": "Biaya Adm. Umum", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
-        ];
+        let BIAYA_KEBUN_BY_CROP = {
+            Sawit: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+                {"kategori": "Pemel. Tanaman", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+                {"kategori": "Pemupukan", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+                {"kategori": "Panen", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+                {"kategori": "Pengangkutan ke Pabrik", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+                {"kategori": "Biaya Overhead", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+                {"kategori": "Pengolahan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cash Cost", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": true},
+                {"kategori": "Penyusutan", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Adm. Umum", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+            ],
+            Karet: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1124500, "rkap": 1180000, "selisih": -55500, "status": "", "isTotal": false},
+                {"kategori": "Pemel. Tanaman", "realisasi": 4890210, "rkap": 4620000, "selisih": 270210, "status": "Over", "isTotal": false},
+                {"kategori": "Pemupukan", "realisasi": 3420800, "rkap": 6850000, "selisih": -3429200, "status": "", "isTotal": false},
+                {"kategori": "Panen", "realisasi": 9845320, "rkap": 9120000, "selisih": 725320, "status": "Over", "isTotal": false},
+                {"kategori": "Pengangkutan ke Pabrik", "realisasi": 1412650, "rkap": 1590000, "selisih": -177350, "status": "", "isTotal": false},
+                {"kategori": "Biaya Overhead", "realisasi": 6318400, "rkap": 6500000, "selisih": -181600, "status": "", "isTotal": false},
+                {"kategori": "Pengolahan", "realisasi": 4185900, "rkap": 3950000, "selisih": 235900, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cash Cost", "realisasi": 31188580, "rkap": 33810000, "selisih": -2621420, "status": "", "isTotal": true},
+                {"kategori": "Penyusutan", "realisasi": 3940120, "rkap": 3780000, "selisih": 160120, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Adm. Umum", "realisasi": 1542800, "rkap": 1620000, "selisih": -77200, "status": "", "isTotal": false}
+            ]
+        };
+        let BIAYA_KEBUN_DATA = BIAYA_KEBUN_BY_CROP.Sawit;
 
-        let BIAYA_PABRIK_DATA = [
-            {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
-            {"kategori": "Gaji, Tunj. Karpel", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
-            {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
-            {"kategori": "Biaya Pengangkutan", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
-            {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
-            {"kategori": "Biaya Penerangan dan Air", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
-            {"kategori": "Biaya Pemeliharaan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
-            {"kategori": "Biaya Pengepakan", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": false},
-            {"kategori": "Beban Assuransi Pahrik", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
-            {"kategori": "Total Cost", "realisasi": 110065256, "rkap": 139957549, "selisih": -29892293, "status": "", "isTotal": true},
-            {"kategori": "Biaya Penyusutan", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
-        ];
+        let BIAYA_PABRIK_BY_CROP = {
+            Sawit: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+                {"kategori": "Gaji, Tunj. Karpel", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+                {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pengangkutan", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+                {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+                {"kategori": "Biaya Penerangan dan Air", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pemeliharaan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pengepakan", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": false},
+                {"kategori": "Beban Assuransi Pahrik", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cost", "realisasi": 110065256, "rkap": 139957549, "selisih": -29892293, "status": "", "isTotal": true},
+                {"kategori": "Biaya Penyusutan", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+            ],
+            Karet: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 980400, "rkap": 1050000, "selisih": -69600, "status": "", "isTotal": false},
+                {"kategori": "Gaji, Tunj. Karpel", "realisasi": 4215600, "rkap": 4100000, "selisih": 115600, "status": "Over", "isTotal": false},
+                {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 5120400, "rkap": 6400000, "selisih": -1279600, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pengangkutan", "realisasi": 2840900, "rkap": 3100000, "selisih": -259100, "status": "", "isTotal": false},
+                {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 1950300, "rkap": 1820000, "selisih": 130300, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Penerangan dan Air", "realisasi": 2410700, "rkap": 2600000, "selisih": -189300, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pemeliharaan", "realisasi": 3125800, "rkap": 2900000, "selisih": 225800, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pengepakan", "realisasi": 6420100, "rkap": 7200000, "selisih": -779900, "status": "", "isTotal": false},
+                {"kategori": "Beban Assuransi Pahrik", "realisasi": 1480500, "rkap": 1520000, "selisih": -39500, "status": "", "isTotal": false},
+                {"kategori": "Total Cost", "realisasi": 30544600, "rkap": 34610000, "selisih": -4065400, "status": "", "isTotal": true},
+                {"kategori": "Biaya Penyusutan", "realisasi": 1790200, "rkap": 1850000, "selisih": -59800, "status": "", "isTotal": false}
+            ]
+        };
+        let BIAYA_PABRIK_DATA = BIAYA_PABRIK_BY_CROP.Sawit;
 
         let PERMINTAAN_DATA = [
             {"no": 1, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-11-18", "objek": "Rehabilitasi Jalan TM Kelapa Sawit dengan Batu Pitrun dan Alat Berat Tahun 2026", "no_pp": "PPAB/35/2026", "nilai": 947569202, "pic": "Teknik", "status": "Aman"},
@@ -1135,8 +1166,22 @@
             document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === crop));
             refreshAll();
         }
+        function getEffectiveBiayaCropOnMonthClick() {
+            if (state.crop === 'Karet') return 'Karet';
+            if (state.crop === 'Sawit') return 'Sawit';
+            // Jika komoditas aktif PPK (atau lainnya), saat bulan ditekan bergantian antara Karet & Kelapa Sawit
+            return (state.monthIdx % 2 === 1) ? 'Sawit' : 'Karet';
+        }
+
         function setMonth(idx) {
             state.monthIdx = idx;
+            // Jika bulan ditekan saat komoditas bukan Karet/Sawit atau bila user menekan bulan bergantian,
+            // sinkronkan juga komoditas aktif jika sedang mode PPK
+            if (state.crop !== 'Karet' && state.crop !== 'Sawit') {
+                const nextCrop = (idx % 2 === 1) ? 'Sawit' : 'Karet';
+                state.crop = nextCrop;
+                document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === nextCrop));
+            }
             document.querySelectorAll('#slicer-bulan .chip-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
             refreshAll();
         }
@@ -1368,9 +1413,17 @@
             });
         }
 
+        function getBiayaSourceByActiveCrop() {
+            const activeCrop = (state.crop === 'Karet') ? 'Karet' : 'Sawit';
+            const kebunBase = (BIAYA_KEBUN_BY_CROP && BIAYA_KEBUN_BY_CROP[activeCrop]) || BIAYA_KEBUN_DATA;
+            const pabrikBase = (BIAYA_PABRIK_BY_CROP && BIAYA_PABRIK_BY_CROP[activeCrop]) || BIAYA_PABRIK_DATA;
+            return { activeCrop, kebunBase, pabrikBase };
+        }
+
         function renderBiayaOperasionalTables() {
-            const kebunScaled = getScaledBiayaList(BIAYA_KEBUN_DATA);
-            const pabrikScaled = getScaledBiayaList(BIAYA_PABRIK_DATA);
+            const { activeCrop, kebunBase, pabrikBase } = getBiayaSourceByActiveCrop();
+            const kebunScaled = getScaledBiayaList(kebunBase);
+            const pabrikScaled = getScaledBiayaList(pabrikBase);
 
             const buildRows = (list) => list.map(r => {
                 const isOver = String(r.status || '').toLowerCase().includes('over') || Number(r.selisih) > 0;
@@ -1400,10 +1453,11 @@
             if (kebunEl) kebunEl.innerHTML = buildRows(kebunScaled);
             if (pabrikEl) pabrikEl.innerHTML = buildRows(pabrikScaled);
             const curBulanLbl = (TREN_DATA[state.monthIdx] && TREN_DATA[state.monthIdx].bulan) || 'Okt';
+            const cropLbl = activeCrop === 'Karet' ? 'Karet' : 'Kelapa Sawit';
             const kTitle = document.getElementById('title-biaya-kebun');
             const pTitle = document.getElementById('title-biaya-pabrik');
-            if (kTitle) kTitle.innerText = `Realisasi Biaya Operasional Kebun Sd. ${curBulanLbl} (Rp.000)`;
-            if (pTitle) pTitle.innerText = `Realisasi Biaya Operasional Pabrik Sd. ${curBulanLbl} (Rp.000)`;
+            if (kTitle) kTitle.innerText = `Realisasi Biaya Operasional Kebun (${cropLbl}) Sd. ${curBulanLbl} (Rp.000)`;
+            if (pTitle) pTitle.innerText = `Realisasi Biaya Operasional Pabrik (${cropLbl}) Sd. ${curBulanLbl} (Rp.000)`;
 
         }
 

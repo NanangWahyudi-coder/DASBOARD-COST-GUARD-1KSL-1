@@ -188,6 +188,7 @@
                     </div>
                 </div>
 
+
                 <!-- REALISASI BIAYA OPERASIONAL KEBUN & PABRIK SD. (RP.000) -->
                 <div class="grid grid-cols-1 2xl:grid-cols-2 gap-5">
                     <div class="bento-card p-5 overflow-x-auto">
@@ -431,115 +432,1297 @@
     </div>
 
     <script>
+        // Simpan workbook Excel yang diupload di memori browser
         let loadedWorkbook = null;
         let loadedFileName = 'PROJECT ASSIGMENT PENGAWASAN-2.xlsx';
 
-        const BULAN_LIST = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
-
-        let state = {
-            budidaya: 'Karet',
-            bulanIdx: 9, // Okt
-            statusFilter: 'ALL'
-        };
-
+        // Data awal (fallback sebelum file .xlsx dimuat)
         let TREN_DATA = [
-            {"bulan": "Jan", "prod_sawit": 2829.66, "prod_karet": 152.089, "prod_ppk": 221.424, "cc_sawit": 3604.64, "cc_karet": 3331.81, "cc_ppk": 575.26, "lr_sawit": 4708.27, "lr_karet": 627.79, "lr_ppk": 140.50},
-            {"bulan": "Feb", "prod_sawit": 2756.10, "prod_karet": 114.005, "prod_ppk": 141.513, "cc_sawit": 3927.51, "cc_karet": 3773.26, "cc_ppk": 543.72, "lr_sawit": 3975.32, "lr_karet": 74.41, "lr_ppk": 85.20},
-            {"bulan": "Mar", "prod_sawit": 2799.33, "prod_karet": 58.507, "prod_ppk": 43.924, "cc_sawit": 4378.73, "cc_karet": 3671.71, "cc_ppk": 398.27, "lr_sawit": 4010.07, "lr_karet": -1042.97, "lr_ppk": -42.10},
-            {"bulan": "Apr", "prod_sawit": 3311.44, "prod_karet": 65.394, "prod_ppk": 47.432, "cc_sawit": 6701.84, "cc_karet": 2748.27, "cc_ppk": 307.98, "lr_sawit": 4564.06, "lr_karet": -1559.26, "lr_ppk": -68.40},
-            {"bulan": "Mei", "prod_sawit": 3437.77, "prod_karet": 81.163, "prod_ppk": 60.851, "cc_sawit": 5308.57, "cc_karet": 2820.82, "cc_ppk": 314.94, "lr_sawit": 6194.54, "lr_karet": -1109.54, "lr_ppk": -55.00},
-            {"bulan": "Jun", "prod_sawit": 3929.90, "prod_karet": 111.084, "prod_ppk": 81.039, "cc_sawit": 5789.46, "cc_karet": 3469.33, "cc_ppk": 363.82, "lr_sawit": 7699.42, "lr_karet": -593.55, "lr_ppk": 18.75},
-            {"bulan": "Jul", "prod_sawit": 4236.60, "prod_karet": 118.977, "prod_ppk": 88.247, "cc_sawit": 4550.11, "cc_karet": 2793.92, "cc_ppk": 343.26, "lr_sawit": 5452.37, "lr_karet": 297.33, "lr_ppk": 64.10},
-            {"bulan": "Ags", "prod_sawit": 4379.98, "prod_karet": 119.827, "prod_ppk": 177.161, "cc_sawit": 4675.92, "cc_karet": 3553.42, "cc_ppk": 550.60, "lr_sawit": 13702.55, "lr_karet": 1092.35, "lr_ppk": 112.80},
-            {"bulan": "Sep", "prod_sawit": 4430.56, "prod_karet": 111.487, "prod_ppk": 149.777, "cc_sawit": 7343.28, "cc_karet": 4062.79, "cc_ppk": 898.89, "lr_sawit": 14113.87, "lr_karet": 1211.10, "lr_ppk": 96.45},
-            {"bulan": "Okt", "prod_sawit": 4711.89, "prod_karet": 96.737, "prod_ppk": 119.168, "cc_sawit": 4649.07, "cc_karet": 2775.29, "cc_ppk": 382.33, "lr_sawit": 11559.24, "lr_karet": -263.70, "lr_ppk": 41.20},
-            {"bulan": "Nop", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0, "lr_ppk": 0},
-            {"bulan": "Des", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0, "lr_ppk": 0}
+            {"bulan": "Jan", "prod_sawit": 2829.66, "prod_karet": 152.089, "prod_ppk": 221.424, "cc_sawit": 3604.64, "cc_karet": 3331.81, "cc_ppk": 575.26, "lr_sawit": 4708.27, "lr_karet": 627.79},
+            {"bulan": "Feb", "prod_sawit": 2756.10, "prod_karet": 114.005, "prod_ppk": 141.513, "cc_sawit": 3927.51, "cc_karet": 3773.26, "cc_ppk": 543.72, "lr_sawit": 3975.32, "lr_karet": 74.41},
+            {"bulan": "Mar", "prod_sawit": 2799.33, "prod_karet": 58.507, "prod_ppk": 43.924, "cc_sawit": 4378.73, "cc_karet": 3671.71, "cc_ppk": 398.27, "lr_sawit": 4010.07, "lr_karet": -1042.97},
+            {"bulan": "Apr", "prod_sawit": 3311.44, "prod_karet": 65.394, "prod_ppk": 47.432, "cc_sawit": 6701.84, "cc_karet": 2748.27, "cc_ppk": 307.98, "lr_sawit": 4564.06, "lr_karet": -1559.26},
+            {"bulan": "Mei", "prod_sawit": 3437.77, "prod_karet": 81.163, "prod_ppk": 60.851, "cc_sawit": 5308.57, "cc_karet": 2820.82, "cc_ppk": 314.94, "lr_sawit": 6194.54, "lr_karet": -1109.54},
+            {"bulan": "Jun", "prod_sawit": 3929.90, "prod_karet": 111.084, "prod_ppk": 81.039, "cc_sawit": 5789.46, "cc_karet": 3469.33, "cc_ppk": 363.82, "lr_sawit": 7699.42, "lr_karet": -593.55},
+            {"bulan": "Jul", "prod_sawit": 4236.60, "prod_karet": 118.977, "prod_ppk": 88.247, "cc_sawit": 4550.11, "cc_karet": 2793.92, "cc_ppk": 343.26, "lr_sawit": 5452.37, "lr_karet": 297.33},
+            {"bulan": "Ags", "prod_sawit": 4379.98, "prod_karet": 119.827, "prod_ppk": 177.161, "cc_sawit": 4675.92, "cc_karet": 3553.42, "cc_ppk": 550.60, "lr_sawit": 13702.55, "lr_karet": 1092.35},
+            {"bulan": "Sep", "prod_sawit": 4430.56, "prod_karet": 111.487, "prod_ppk": 149.777, "cc_sawit": 7343.28, "cc_karet": 4062.79, "cc_ppk": 898.89, "lr_sawit": 14113.87, "lr_karet": 1211.10},
+            {"bulan": "Okt", "prod_sawit": 4711.89, "prod_karet": 96.737, "prod_ppk": 119.168, "cc_sawit": 4649.07, "cc_karet": 2775.29, "cc_ppk": 382.33, "lr_sawit": 11559.24, "lr_karet": -263.70},
+            {"bulan": "Nop", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0},
+            {"bulan": "Des", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0}
         ];
 
         let ANGGARAN_DATA = [
             {"group": "Tanaman Menghasilkan Karet", "ce": "90021013KR", "uraian": "kr.Pemel. Tan. Menghasilkan", "anggaran": 1871897000, "sd_permintaan": 485486162, "sisa": 1386410838, "status": "Process"},
             {"group": "Tanaman Menghasilkan Karet", "ce": "90021012KR", "uraian": "kr.Panen", "anggaran": 4584322000, "sd_permintaan": 4759455314, "sisa": -175133314, "status": "Over Budget"},
-            {"group": "Tanaman Menghasilkan Karet", "ce": "90021014KR", "uraian": "kr.Pengangkutan ke Pabrik", "anggaran": 1286603000, "sd_permintaan": 1008153400, "sisa": 278449600, "status": "Process"},
-            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021013KS", "uraian": "ks.Pemel. Tan. Menghasilkan", "anggaran": 3420500000, "sd_permintaan": 2180900000, "sisa": 1239600000, "status": "Process"},
-            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021012KS", "uraian": "ks.Panen & Pengumpulan", "anggaran": 6850000000, "sd_permintaan": 7120400000, "sisa": -270400000, "status": "Over Budget"},
-            {"group": "Overhead Kebun", "ce": "90031001OV", "uraian": "Pemeliharaan Jalan & Saluran", "anggaran": 1150000000, "sd_permintaan": 790250000, "sisa": 359750000, "status": "Process"},
-            {"group": "Administrasi Umum", "ce": "90041005AD", "uraian": "ATK, Perlengkapan Kantor & Umum", "anggaran": 640000000, "sd_permintaan": 412800000, "sisa": 227200000, "status": "Process"},
-            {"group": "Pabrik Pengolahan Karet", "ce": "90051002PP", "uraian": "Pemeliharaan Mesin & Utilitas PPK", "anggaran": 2190000000, "sd_permintaan": 1645300000, "sisa": 544700000, "status": "Process"}
+            {"group": "Tanaman Menghasilkan Karet", "ce": "90021014KR", "uraian": "kr.Pengangkutan ke Pabrik", "anggaran": 1286603000, "sd_permintaan": 1008153000, "sisa": 278450000, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021013KS", "uraian": "ks.Pemel. Tan. Menghasilkan", "anggaran": 8984705000, "sd_permintaan": 2607064433, "sisa": 6377640567, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021011KS", "uraian": "ks.Pemupukan", "anggaran": 30326451000, "sd_permintaan": 27692188146, "sisa": 2634262854, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021014KS", "uraian": "ks.Pengangkutan ke Pabrik", "anggaran": 3154770000, "sd_permintaan": 2681555000, "sisa": 473215000, "status": "Process"}
         ];
+
+        let BIAYA_KEBUN_BY_CROP = {
+            Sawit: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+                {"kategori": "Pemel. Tanaman", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+                {"kategori": "Pemupukan", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+                {"kategori": "Panen", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+                {"kategori": "Pengangkutan ke Pabrik", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+                {"kategori": "Biaya Overhead", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+                {"kategori": "Pengolahan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cash Cost", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": true},
+                {"kategori": "Penyusutan", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Adm. Umum", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+            ],
+            Karet: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1124500, "rkap": 1180000, "selisih": -55500, "status": "", "isTotal": false},
+                {"kategori": "Pemel. Tanaman", "realisasi": 4890210, "rkap": 4620000, "selisih": 270210, "status": "Over", "isTotal": false},
+                {"kategori": "Pemupukan", "realisasi": 3420800, "rkap": 6850000, "selisih": -3429200, "status": "", "isTotal": false},
+                {"kategori": "Panen", "realisasi": 9845320, "rkap": 9120000, "selisih": 725320, "status": "Over", "isTotal": false},
+                {"kategori": "Pengangkutan ke Pabrik", "realisasi": 1412650, "rkap": 1590000, "selisih": -177350, "status": "", "isTotal": false},
+                {"kategori": "Biaya Overhead", "realisasi": 6318400, "rkap": 6500000, "selisih": -181600, "status": "", "isTotal": false},
+                {"kategori": "Pengolahan", "realisasi": 4185900, "rkap": 3950000, "selisih": 235900, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cash Cost", "realisasi": 31188580, "rkap": 33810000, "selisih": -2621420, "status": "", "isTotal": true},
+                {"kategori": "Penyusutan", "realisasi": 3940120, "rkap": 3780000, "selisih": 160120, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Adm. Umum", "realisasi": 1542800, "rkap": 1620000, "selisih": -77200, "status": "", "isTotal": false}
+            ]
+        };
+        let BIAYA_KEBUN_DATA = BIAYA_KEBUN_BY_CROP.Sawit;
+
+        let BIAYA_PABRIK_BY_CROP = {
+            Sawit: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+                {"kategori": "Gaji, Tunj. Karpel", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+                {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pengangkutan", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+                {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+                {"kategori": "Biaya Penerangan dan Air", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pemeliharaan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pengepakan", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": false},
+                {"kategori": "Beban Assuransi Pahrik", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+                {"kategori": "Total Cost", "realisasi": 110065256, "rkap": 139957549, "selisih": -29892293, "status": "", "isTotal": true},
+                {"kategori": "Biaya Penyusutan", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+            ],
+            Karet: [
+                {"kategori": "Gaji, Tunj. Karpim", "realisasi": 980400, "rkap": 1050000, "selisih": -69600, "status": "", "isTotal": false},
+                {"kategori": "Gaji, Tunj. Karpel", "realisasi": 4215600, "rkap": 4100000, "selisih": 115600, "status": "Over", "isTotal": false},
+                {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 5120400, "rkap": 6400000, "selisih": -1279600, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pengangkutan", "realisasi": 2840900, "rkap": 3100000, "selisih": -259100, "status": "", "isTotal": false},
+                {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 1950300, "rkap": 1820000, "selisih": 130300, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Penerangan dan Air", "realisasi": 2410700, "rkap": 2600000, "selisih": -189300, "status": "", "isTotal": false},
+                {"kategori": "Biaya Pemeliharaan", "realisasi": 3125800, "rkap": 2900000, "selisih": 225800, "status": "Over", "isTotal": false},
+                {"kategori": "Biaya Pengepakan", "realisasi": 6420100, "rkap": 7200000, "selisih": -779900, "status": "", "isTotal": false},
+                {"kategori": "Beban Assuransi Pahrik", "realisasi": 1480500, "rkap": 1520000, "selisih": -39500, "status": "", "isTotal": false},
+                {"kategori": "Total Cost", "realisasi": 30544600, "rkap": 34610000, "selisih": -4065400, "status": "", "isTotal": true},
+                {"kategori": "Biaya Penyusutan", "realisasi": 1790200, "rkap": 1850000, "selisih": -59800, "status": "", "isTotal": false}
+            ]
+        };
+        let BIAYA_PABRIK_DATA = BIAYA_PABRIK_BY_CROP.Sawit;
 
         let PERMINTAAN_DATA = [
-            {"no_pp": "DPBB/101/2026", "ce": "90021012KR", "tanggal": "2026-10-05", "kategori": "TM Karet", "objek": "Upah & perlengkapan sadap Afdeling I", "pic": "TAN", "nilai": 145000000},
-            {"no_pp": "DPBB/102/2026", "ce": "90021013KR", "tanggal": "2026-10-08", "kategori": "TM Karet", "objek": "Herbisida & pupuk pemeliharaan TM Karet", "pic": "TAN", "nilai": 68500000},
-            {"no_pp": "DPBB/103/2026", "ce": "90021012KS", "tanggal": "2026-10-12", "kategori": "TM Kelapa Sawit", "objek": "Biaya panen & langsir TBS blok matang", "pic": "TAN", "nilai": 230000000},
-            {"no_pp": "DPBB/104/2026", "ce": "90031001OV", "tanggal": "2026-10-15", "kategori": "Overhead", "objek": "Sirtu & alat berat perbaikan jalan kebun", "pic": "Teknik", "nilai": 92000000},
-            {"no_pp": "DPBB/105/2026", "ce": "90051002PP", "tanggal": "2026-10-18", "kategori": "Pabrik Karet", "objek": "Sparepart dryer & bahan bakar boiler PPK", "pic": "PPK", "nilai": 114000000}
+            {"no": 1, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-11-18", "objek": "Rehabilitasi Jalan TM Kelapa Sawit dengan Batu Pitrun dan Alat Berat Tahun 2026", "no_pp": "PPAB/35/2026", "nilai": 947569202, "pic": "Teknik", "status": "Aman"},
+            {"no": 2, "ce": "90021011KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-12-01", "objek": "Sewa Alat Spreader Untuk Menabur Pupuk di TM K.Sawit Tahun 2026", "no_pp": "PPAB/66/2026", "nilai": 141599214, "pic": "Teknik", "status": "Aman"}
         ];
 
-        let BIAYA_KEBUN_DATA = [
-            {"kategori": "TM Kelapa Sawit", "realisasi": 42850120, "rkap": 45120000},
-            {"kategori": "TM Karet", "realisasi": 31940850, "rkap": 29800000},
-            {"kategori": "Overhead Kebun", "realisasi": 11420300, "rkap": 12000000},
-            {"kategori": "Administrasi Umum", "realisasi": 6850400, "rkap": 7250000}
-        ];
-
-        let BIAYA_PABRIK_DATA = [
-            {"kategori": "Pengolahan Karet (PPK)", "realisasi": 5120600, "rkap": 5400000},
-            {"kategori": "Pemeliharaan Mesin & Utilitas", "realisasi": 2980150, "rkap": 2750000},
-            {"kategori": "Bahan Bakar & Kimia Proses", "realisasi": 3640900, "rkap": 3800000},
-            {"kategori": "QC & Pengemasan Produk", "realisasi": 1245000, "rkap": 1350000}
-        ];
-
+        let state = { crop: 'Sawit', monthIdx: 9, status: 'ALL', tab: 'overview' };
         let comboChartInstance = null;
         let lrChartInstance = null;
 
-        function formatNum(val, dec = 0) {
-            const n = Number(val) || 0;
-            return n.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtNum = (n, dec = 2) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtRibuan = (n) => Math.round(Number(n || 0)).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+        const fmtSelisih = (n) => {
+            const val = Math.round(Number(n || 0));
+            const absStr = Math.abs(val).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+            return val < 0 ? `(${absStr})` : absStr;
+        };
+        const fmtRp = (n) => 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+        const fmtM = (n) => 'Rp ' + (Number(n || 0) / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
+
+        // ==========================================
+        // 1. BACA FILE EXCEL INDUK (.XLSX) YANG UPDATE
+        // ==========================================
+        const MONTH_LABELS_12 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
+        const EXCEL_DATE_NUM_MAP = {
+            45658: 'Jan', 45689: 'Feb', 45717: 'Mar', 45748: 'Apr', 45778: 'Mei', 45809: 'Jun',
+            45839: 'Jul', 45870: 'Ags', 45901: 'Sep', 45931: 'Okt', 45962: 'Nop', 45992: 'Des',
+            46023: 'Jan', 46054: 'Feb', 46082: 'Mar', 46113: 'Apr', 46143: 'Mei', 46174: 'Jun',
+            46204: 'Jul', 46235: 'Ags', 46266: 'Sep', 46296: 'Okt', 46327: 'Nop', 46357: 'Des'
+        };
+
+        function parseSafeNumber(val) {
+            if (val === null || val === undefined || val === '') return 0;
+            if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+            if (val instanceof Date) return 0;
+            let s = String(val).trim();
+            if (!s) return 0;
+            // Handle negative accounting parentheses e.g. (1,234.50)
+            let isNeg = false;
+            if (/^\(.*\)$/.test(s)) {
+                isNeg = true;
+                s = s.slice(1, -1).trim();
+            }
+            s = s.replace(/rp/gi, '').replace(/\s+/g, '');
+            if (s.includes(',') && s.includes('.')) {
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    // Format Indonesia: 1.234.567,89
+                    s = s.replace(/\./g, '').replace(',', '.');
+                } else {
+                    // Format US: 1,234,567.89
+                    s = s.replace(/,/g, '');
+                }
+            } else if (s.includes(',')) {
+                const parts = s.split(',');
+                if (parts.length === 2 && parts[1].length <= 3 && !/^\d{1,3}(,\d{3})+$/.test(s)) {
+                    s = s.replace(',', '.');
+                } else {
+                    s = s.replace(/,/g, '');
+                }
+            }
+            const num = Number(s);
+            if (!Number.isFinite(num)) return 0;
+            return isNeg ? -Math.abs(num) : num;
         }
 
-        function formatCurrencyShort(val) {
-            const n = Number(val) || 0;
-            const abs = Math.abs(n);
-            const sign = n < 0 ? '-' : '';
-            if (abs >= 1e9) return `${sign}Rp ${(abs / 1e9).toFixed(2)} M`;
-            if (abs >= 1e6) return `${sign}Rp ${(abs / 1e6).toFixed(1)} Jt`;
-            return `${sign}Rp ${formatNum(abs, 0)}`;
+        function formatExcelDate(rawVal) {
+            if (!rawVal) return '';
+            if (rawVal instanceof Date && !isNaN(rawVal)) {
+                const y = rawVal.getUTCFullYear();
+                const m = String(rawVal.getUTCMonth() + 1).padStart(2, '0');
+                const d = String(rawVal.getUTCDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 80000) {
+                const parsed = XLSX.SSF.parse_date_code(rawVal);
+                if (parsed && parsed.y && parsed.m && parsed.d) {
+                    return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+                }
+            }
+            const s = String(rawVal).trim();
+            const dObj = new Date(s);
+            if (!isNaN(dObj.getTime()) && /\d{4}/.test(s)) {
+                return dObj.toISOString().slice(0, 10);
+            }
+            return s;
         }
 
-        function initBulanSlicer() {
-            const container = document.getElementById('slicer-bulan');
-            container.innerHTML = BULAN_LIST.map((b, idx) => `
-                <button onclick="setBulan(${idx})" data-m="${idx}"
-                    class="chip-btn ${idx === state.bulanIdx ? 'active' : ''} px-2 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 text-xs font-mono">
-                    ${b}
+        function normalizeMonthLabel(rawVal, fallbackIdx) {
+            if (rawVal instanceof Date && !isNaN(rawVal)) {
+                const m = rawVal.getUTCMonth();
+                return MONTH_LABELS_12[m] || MONTH_LABELS_12[fallbackIdx] || '';
+            }
+            if (typeof rawVal === 'number') {
+                const rounded = Math.round(rawVal);
+                if (EXCEL_DATE_NUM_MAP[rounded]) return EXCEL_DATE_NUM_MAP[rounded];
+                if (rounded >= 1 && rounded <= 12) return MONTH_LABELS_12[rounded - 1];
+                return MONTH_LABELS_12[fallbackIdx] || String(rawVal);
+            }
+            const s = String(rawVal ?? '').trim();
+            if (!s) return '';
+            const lower = s.toLowerCase();
+            if (lower.startsWith('total') || lower.startsWith('jumlah') || lower.startsWith('sd.') || lower.includes('tahun')) {
+                return '';
+            }
+            const matchMap = {
+                'jan': 'Jan', 'januari': 'Jan', 'january': 'Jan',
+                'feb': 'Feb', 'februari': 'Feb', 'february': 'Feb',
+                'mar': 'Mar', 'maret': 'Mar', 'march': 'Mar',
+                'apr': 'Apr', 'april': 'Apr',
+                'mei': 'Mei', 'may': 'Mei',
+                'jun': 'Jun', 'juni': 'Jun', 'june': 'Jun',
+                'jul': 'Jul', 'juli': 'Jul', 'july': 'Jul',
+                'ags': 'Ags', 'agu': 'Ags', 'agustus': 'Ags', 'august': 'Ags',
+                'sep': 'Sep', 'sept': 'Sep', 'september': 'Sep',
+                'okt': 'Okt', 'oct': 'Okt', 'oktober': 'Okt', 'october': 'Okt',
+                'nop': 'Nop', 'nov': 'Nop', 'november': 'Nop', 'nopember': 'Nop',
+                'des': 'Des', 'dec': 'Des', 'desember': 'Des', 'december': 'Des'
+            };
+            if (matchMap[lower]) return matchMap[lower];
+            for (const [k, v] of Object.entries(matchMap)) {
+                if (lower.startsWith(k)) return v;
+            }
+            if (/^\d+(\.\d+)?$/.test(s)) {
+                const num = Math.round(Number(s));
+                if (EXCEL_DATE_NUM_MAP[num]) return EXCEL_DATE_NUM_MAP[num];
+                if (num >= 1 && num <= 12) return MONTH_LABELS_12[num - 1];
+                return MONTH_LABELS_12[fallbackIdx] || '';
+            }
+            return s;
+        }
+
+        function findSheetByName(wb, candidates) {
+            if (!wb || !wb.SheetNames) return null;
+            for (const cand of candidates) {
+                if (wb.Sheets[cand]) return wb.Sheets[cand];
+            }
+            const lowerNames = wb.SheetNames.map(n => ({ orig: n, norm: n.toLowerCase().replace(/[^a-z0-9]/g, '') }));
+            for (const cand of candidates) {
+                const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const hit = lowerNames.find(item => item.norm === target || item.norm.includes(target));
+                if (hit) return wb.Sheets[hit.orig];
+            }
+            return null;
+        }
+
+        function handleExcelUpload(event) {
+            const inputEl = event.target;
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+
+            const badge = document.getElementById('excel-status-badge');
+            badge.innerText = `Memproses: ${file.name}...`;
+            badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array', cellDates: true, cellNF: false, cellText: false });
+
+                    if (!wb.SheetNames || wb.SheetNames.length === 0) {
+                        throw new Error('File Excel tidak memiliki sheet yang dapat dibaca.');
+                    }
+
+                    loadedWorkbook = wb;
+                    loadedFileName = file.name;
+
+                    parseWorkbookToDashboard(loadedWorkbook);
+
+                    badge.innerText = `Tersinkron: ${loadedFileName}`;
+                    badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                } catch (err) {
+                    console.error('Gagal memuat file Excel:', err);
+                    badge.innerText = `Gagal Muat: ${file.name}`;
+                    badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                    alert('Gagal membaca file Excel: ' + (err && err.message ? err.message : 'Format file tidak valid.'));
+                } finally {
+                    // Reset input agar file yang sama (setelah diedit/disimpan ulang) bisa diupload lagi
+                    inputEl.value = '';
+                }
+            };
+            reader.onerror = function() {
+                badge.innerText = 'Error Membaca File';
+                badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                inputEl.value = '';
+                alert('Terjadi kesalahan saat membaca file dari perangkat.');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function parseWorkbookToDashboard(wb) {
+            // A. Parse Sheet 'Tren' secara ketat hanya untuk 12 baris bulan (Jan-Des) & deteksi kolom Sawit/Karet/PPK
+            const wsTren = findSheetByName(wb, ['Tren', 'Trend', 'Tren Bulanan']);
+            if (wsTren) {
+                const rows = XLSX.utils.sheet_to_json(wsTren, { header: 1, defval: null, cellDates: true, raw: true });
+                let colMap = {
+                    prod_sawit: 2, prod_karet: 3, prod_ppk: 4,
+                    cc_sawit: 5, cc_karet: 6, cc_ppk: 7,
+                    lr_sawit: 9, lr_karet: 10
+                };
+
+                // Deteksi posisi header per blok (Produksi, Cash Cost, Laba Rugi)
+                let groupRowIdx = -1;
+                let subRowIdx = -1;
+                for (let r = 0; r < Math.min(8, rows.length); r++) {
+                    const hrow = rows[r] || [];
+                    const hasGroup = hrow.some(v => /produksi/i.test(String(v || ''))) ||
+                                     hrow.some(v => /cash\s*cost/i.test(String(v || '')));
+                    const hasSub = hrow.some(v => String(v || '').trim().toLowerCase() === 'sawit') &&
+                                   hrow.some(v => String(v || '').trim().toLowerCase() === 'karet');
+                    if (hasGroup && groupRowIdx === -1) groupRowIdx = r;
+                    if (hasSub && subRowIdx === -1) subRowIdx = r;
+                }
+
+                if (subRowIdx !== -1) {
+                    const subRow = rows[subRowIdx] || [];
+                    const grpRow = groupRowIdx !== -1 ? (rows[groupRowIdx] || []) : [];
+
+                    // Cari batas awal tiap grup jika ada
+                    let prodStart = 2, ccStart = -1, lrStart = -1;
+                    for (let c = 1; c < grpRow.length; c++) {
+                        const gtxt = String(grpRow[c] || '').toLowerCase();
+                        if (gtxt.includes('cash') && ccStart === -1) ccStart = c;
+                        if ((gtxt.includes('laba') || gtxt.includes('rugi')) && lrStart === -1) lrStart = c;
+                    }
+
+                    const classifyCropLabel = (txt) => {
+                        const t = String(txt || '').trim().toLowerCase();
+                        if (!t) return null;
+                        if (t === 'sawit' || t.includes('kelapa sawit') || t === 'ks' || t.includes('palm')) return 'sawit';
+                        if (t === 'karet' || t.includes('karet') || t === 'kr' || t.includes('rubber')) return 'karet';
+                        if (t === 'ppk' || t.includes('pabrik pengolahan karet') || t.includes('pengolahan karet')) return 'ppk';
+                        return null;
+                    };
+
+                    const detectGroupByCol = (c) => {
+                        for (let gr = 0; gr <= subRowIdx; gr++) {
+                            const gtxt = String((rows[gr] || [])[c] || '').toLowerCase();
+                            if (gtxt.includes('cash') && gtxt.includes('cost')) return 'cc';
+                            if (gtxt.includes('cash cost')) return 'cc';
+                            if (gtxt.includes('laba') || gtxt.includes('rugi') || gtxt.includes('p&l')) return 'lr';
+                            if (gtxt.includes('produksi') || gtxt.includes('prod')) return 'prod';
+                        }
+                        return null;
+                    };
+
+                    if (ccStart !== -1 || lrStart !== -1) {
+                        const bounds = [
+                            { name: 'prod', start: 2, end: ccStart !== -1 ? ccStart : (lrStart !== -1 ? lrStart : subRow.length) },
+                            { name: 'cc', start: ccStart !== -1 ? ccStart : subRow.length, end: lrStart !== -1 ? lrStart : subRow.length },
+                            { name: 'lr', start: lrStart !== -1 ? lrStart : subRow.length, end: subRow.length }
+                        ];
+                        bounds.forEach(b => {
+                            for (let c = b.start; c < b.end; c++) {
+                                const cropKey = classifyCropLabel(subRow[c]) || classifyCropLabel((rows[groupRowIdx] || [])[c]);
+                                const grpName = detectGroupByCol(c) || b.name;
+                                if (!cropKey) continue;
+                                if (grpName === 'prod') {
+                                    if (cropKey === 'sawit') colMap.prod_sawit = c;
+                                    else if (cropKey === 'karet') colMap.prod_karet = c;
+                                    else if (cropKey === 'ppk') colMap.prod_ppk = c;
+                                } else if (grpName === 'cc') {
+                                    if (cropKey === 'sawit') colMap.cc_sawit = c;
+                                    else if (cropKey === 'karet') colMap.cc_karet = c;
+                                    else if (cropKey === 'ppk') colMap.cc_ppk = c;
+                                } else if (grpName === 'lr') {
+                                    if (cropKey === 'sawit') colMap.lr_sawit = c;
+                                    else if (cropKey === 'karet') colMap.lr_karet = c;
+                                }
+                            }
+                        });
+                    } else {
+                        let sawitIdx = [], karetIdx = [], ppkIdx = [];
+                        for (let c = 2; c < subRow.length; c++) {
+                            const cropKey = classifyCropLabel(subRow[c]) || classifyCropLabel((rows[groupRowIdx] || [])[c]);
+                            if (cropKey === 'sawit') sawitIdx.push(c);
+                            else if (cropKey === 'karet') karetIdx.push(c);
+                            else if (cropKey === 'ppk') ppkIdx.push(c);
+                        }
+                        if (sawitIdx.length >= 1) colMap.prod_sawit = sawitIdx[0];
+                        if (sawitIdx.length >= 2) colMap.cc_sawit = sawitIdx[1];
+                        if (sawitIdx.length >= 3) colMap.lr_sawit = sawitIdx[2];
+                        if (karetIdx.length >= 1) colMap.prod_karet = karetIdx[0];
+                        if (karetIdx.length >= 2) colMap.cc_karet = karetIdx[1];
+                        if (karetIdx.length >= 3) colMap.lr_karet = karetIdx[2];
+                        if (ppkIdx.length >= 1) colMap.prod_ppk = ppkIdx[0];
+                        if (ppkIdx.length >= 2) colMap.cc_ppk = ppkIdx[1];
+                    }
+                }
+
+                // Deteksi kolom bulan (biasanya kolom 1 / B, atau kolom 0 / A)
+                let monthCol = 1;
+                const sampleMonthMatches = [0, 1, 2].map(c => {
+                    let hits = 0;
+                    for (let r = 0; r < rows.length; r++) {
+                        const norm = normalizeMonthLabel((rows[r] || [])[c], -1);
+                        if (MONTH_LABELS_12.includes(norm)) hits++;
+                    }
+                    return { c, hits };
+                });
+                sampleMonthMatches.sort((a, b) => b.hits - a.hits);
+                if (sampleMonthMatches[0] && sampleMonthMatches[0].hits > 0) {
+                    monthCol = sampleMonthMatches[0].c;
+                }
+
+                const monthRows = [];
+                for (let r = 0; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!row) continue;
+                    const cellRaw = String(row[monthCol] ?? '').trim().toLowerCase();
+                    if (cellRaw.startsWith('total') || cellRaw.startsWith('jumlah') || cellRaw.startsWith('sd.') || cellRaw.includes('tahun')) {
+                        continue;
+                    }
+                    const norm = normalizeMonthLabel(row[monthCol], -1);
+                    if (MONTH_LABELS_12.includes(norm)) {
+                        monthRows.push({ row, norm });
+                    }
+                }
+
+                const newTren = [];
+                for (let mIdx = 0; mIdx < 12; mIdx++) {
+                    const targetMonth = MONTH_LABELS_12[mIdx];
+                    const found = monthRows.find(item => item.norm === targetMonth);
+                    const row = found ? found.row : [];
+                    newTren.push({
+                        bulan: targetMonth,
+                        prod_sawit: parseSafeNumber(row[colMap.prod_sawit]),
+                        prod_karet: parseSafeNumber(row[colMap.prod_karet]),
+                        prod_ppk: parseSafeNumber(row[colMap.prod_ppk]),
+                        cc_sawit: parseSafeNumber(row[colMap.cc_sawit]),
+                        cc_karet: parseSafeNumber(row[colMap.cc_karet]),
+                        cc_ppk: parseSafeNumber(row[colMap.cc_ppk]),
+                        lr_sawit: parseSafeNumber(row[colMap.lr_sawit]),
+                        lr_karet: parseSafeNumber(row[colMap.lr_karet])
+                    });
+                }
+                if (newTren.length === 12) TREN_DATA = newTren;
+            }
+
+            // B. Parse Sheet 'Data_Permintaan' (deteksi header otomatis agar tahan terhadap perubahan baris/kolom)
+            const wsPerm = findSheetByName(wb, ['Data_Permintaan', 'Permintaan', 'Data Permintaan']);
+            if (wsPerm) {
+                const rows = XLSX.utils.sheet_to_json(wsPerm, { header: 1, defval: '', cellDates: true, raw: true });
+                let headerRowIdx = -1;
+                let idxMap = { no: 1, ce: 2, kategori: 3, tanggal: 4, objek: 5, no_pp: 6, nilai: 7, pic: 8, status: 9 };
+
+                for (let r = 0; r < Math.min(12, rows.length); r++) {
+                    const rcells = (rows[r] || []).map(v => String(v || '').trim().toLowerCase());
+                    const hasCE = rcells.some(s => s.includes('cost element') || s === 'ce');
+                    const hasNilai = rcells.some(s => s.includes('nilai') || s.includes('jumlah') || s.includes('rp'));
+                    if (hasCE && hasNilai) {
+                        headerRowIdx = r;
+                        rcells.forEach((txt, c) => {
+                            if (txt === 'no.' || txt === 'no') idxMap.no = c;
+                            else if (txt.includes('cost element') || txt === 'ce') idxMap.ce = c;
+                            else if (txt.includes('kategor') || txt.includes('categor')) idxMap.kategori = c;
+                            else if (txt.includes('tanggal') || txt.includes('tgl') || txt.includes('date')) idxMap.tanggal = c;
+                            else if (txt.includes('objek') || txt.includes('pekerjaan') || txt.includes('uraian')) idxMap.objek = c;
+                            else if (txt.includes('nomor permintaan') || txt.includes('no. pp') || txt.includes('no pp') || txt === 'pp') idxMap.no_pp = c;
+                            else if (txt.includes('nilai') || txt.includes('rupiah') || txt.includes('rp')) idxMap.nilai = c;
+                            else if (txt === 'pic') idxMap.pic = c;
+                            else if (txt === 'status' || txt.includes('ket')) idxMap.status = c;
+                        });
+                        break;
+                    }
+                }
+
+                const startR = headerRowIdx !== -1 ? headerRowIdx + 1 : 5;
+                const newPerm = [];
+                for (let r = startR; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!row) continue;
+                    const ceVal = String(row[idxMap.ce] ?? '').trim();
+                    const objekVal = String(row[idxMap.objek] ?? '').trim();
+                    const nilaiRaw = row[idxMap.nilai];
+                    const nilaiNum = parseSafeNumber(nilaiRaw);
+                    const noVal = String(row[idxMap.no] ?? '').trim().toLowerCase();
+
+                    if (noVal.startsWith('total') || noVal.startsWith('jumlah') || objekVal.toLowerCase().startsWith('total')) {
+                        continue;
+                    }
+
+                    if ((ceVal || objekVal || String(row[idxMap.no_pp] ?? '').trim()) && (nilaiRaw !== '' && !isNaN(nilaiNum))) {
+                        newPerm.push({
+                            no: row[idxMap.no] !== '' ? row[idxMap.no] : (newPerm.length + 1),
+                            ce: ceVal,
+                            kategori: String(row[idxMap.kategori] ?? '').trim(),
+                            tanggal: formatExcelDate(row[idxMap.tanggal]),
+                            objek: objekVal,
+                            no_pp: String(row[idxMap.no_pp] ?? '').trim(),
+                            nilai: nilaiNum,
+                            pic: String(row[idxMap.pic] ?? '-').trim() || '-',
+                            status: String(row[idxMap.status] ?? 'Aman').trim() || 'Aman'
+                        });
+                    }
+                }
+                if (newPerm.length > 0) PERMINTAAN_DATA = newPerm;
+            }
+
+            // C. Parse Sheet 'Pengawasan' (deteksi header otomatis agar tahan terhadap perubahan baris/kolom)
+            const wsPeng = findSheetByName(wb, ['Pengawasan', 'Pengawasan Anggaran', 'Anggaran']);
+            if (wsPeng) {
+                const rows = XLSX.utils.sheet_to_json(wsPeng, { header: 1, defval: '', raw: true });
+                let pHeaderIdx = -1;
+                let pMap = { ce: 2, uraian: 3, anggaran: 4, sd_permintaan: 8, sisa: 9, status: 10 };
+
+                for (let r = 0; r < Math.min(12, rows.length); r++) {
+                    const rcells = (rows[r] || []).map(v => String(v || '').trim().toLowerCase());
+                    const hasCE = rcells.some(s => s.includes('cost element'));
+                    const hasAng = rcells.some(s => s.includes('anggaran'));
+                    if (hasCE && hasAng) {
+                        pHeaderIdx = r;
+                        rcells.forEach((txt, c) => {
+                            if (txt.includes('cost element')) pMap.ce = c;
+                            else if (txt.includes('uraian') || txt.includes('pekerjaan')) pMap.uraian = c;
+                            else if (txt === 'anggaran') pMap.anggaran = c;
+                            else if (txt.includes('sd.') || txt.includes('s/d') || txt.includes('permintaan')) pMap.sd_permintaan = c;
+                            else if (txt.includes('sisa')) pMap.sisa = c;
+                            else if (txt.includes('keterangan') || txt === 'status') pMap.status = c;
+                        });
+                        break;
+                    }
+                }
+
+                const startP = pHeaderIdx !== -1 ? pHeaderIdx + 2 : 5;
+                const newAng = [];
+                let currentGroup = 'Umum';
+                let currentSectionCat = '';
+                for (let r = startP; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!row) continue;
+                    const ce = String(row[pMap.ce] ?? '').trim();
+                    const uraian = String(row[pMap.uraian] ?? '').trim();
+                    const ang = parseSafeNumber(row[pMap.anggaran]);
+                    const uLower = uraian.toLowerCase();
+
+                    if (!uraian) continue;
+                    if (uLower.startsWith('total') || uLower.startsWith('jumlah')) continue;
+
+                    // Deteksi header section kategori pada sheet Pengawasan
+                    const secCat = classifyAnggaranCategory({ kategori: uraian, uraian: uraian });
+                    if (!ce) {
+                        if (secCat) {
+                            currentSectionCat = secCat;
+                            currentGroup = uraian;
+                        } else if (!uLower.startsWith('tm.') && !uLower.startsWith('tm ') && !uLower.startsWith('pabrik') && !uLower.startsWith('overhead') && !uLower.startsWith('admi')) {
+                            currentGroup = uraian;
+                        }
+                        continue;
+                    }
+
+                    const itemCat = classifyAnggaranCategory({ kategori: currentSectionCat, group: currentGroup, uraian: uraian, ce: ce }) || currentSectionCat || '';
+                    newAng.push({
+                        group: currentGroup,
+                        kategori: itemCat,
+                        ce: ce,
+                        uraian: uraian,
+                        anggaran: ang,
+                        sd_permintaan: parseSafeNumber(row[pMap.sd_permintaan]),
+                        sisa: parseSafeNumber(row[pMap.sisa]),
+                        status: String(row[pMap.status] ?? 'No Request').trim() || 'No Request'
+                    });
+                }
+                if (newAng.length > 0) ANGGARAN_DATA = newAng;
+            }
+
+
+            // D. Parse Blok Realisasi Biaya Operasional Kebun & Pabrik Sd.(Rp.000) jika tersedia pada sheet
+            const wsDash = findSheetByName(wb, ['Dashboard_1KSL', 'Dashboard', 'Biaya']);
+            if (wsDash) {
+                const drows = XLSX.utils.sheet_to_json(wsDash, { header: 1, defval: '', raw: true });
+                const kebunRows = [];
+                const pabrikRows = [];
+                let modeBiaya = null; // 'kebun' | 'pabrik' | null
+
+                for (let r = 0; r < drows.length; r++) {
+                    const row = drows[r] || [];
+                    const rowStr = row.map(v => String(v || '').trim()).join(' | ');
+                    if (/realisasi biaya operasional kebun/i.test(rowStr)) {
+                        modeBiaya = 'kebun';
+                        continue;
+                    }
+                    if (/realisasi biaya operasional pabrik/i.test(rowStr)) {
+                        modeBiaya = 'pabrik';
+                        continue;
+                    }
+                    if (/pengawasan anggaran barang dan jasa/i.test(rowStr)) {
+                        modeBiaya = null;
+                        continue;
+                    }
+                    if (!modeBiaya) continue;
+
+                    // Cari kolom kategori biaya & angka pada baris tersebut
+                    let kat = '';
+                    let numCols = [];
+                    let stVal = '';
+                    for (let c = 0; c < row.length; c++) {
+                        const rawC = row[c];
+                        const sC = String(rawC ?? '').trim();
+                        if (!sC) continue;
+                        if (/^kategori\s*biaya$/i.test(sC) || /^sd\.\s*realisasi$/i.test(sC) || /^rkap$/i.test(sC) || /^selisih$/i.test(sC) || /^status$/i.test(sC)) {
+                            kat = '';
+                            break;
+                        }
+                        if (/^(over|aman|process|no request)$/i.test(sC)) {
+                            stVal = /over/i.test(sC) ? 'Over' : sC;
+                        } else if (typeof rawC === 'number' || /^[-(]?\d[\d.,)]*$/.test(sC)) {
+                            numCols.push(parseSafeNumber(rawC));
+                        } else if (!kat && sC.length > 1) {
+                            kat = sC;
+                        }
+                    }
+
+                    if (kat && numCols.length >= 2) {
+                        const realVal = numCols[0];
+                        const rkapVal = numCols[1];
+                        const selVal = numCols.length >= 3 ? numCols[2] : (realVal - rkapVal);
+                        const isTot = /^total\s*(cash\s*)?cost$/i.test(kat);
+                        const computedStatus = stVal || (selVal > 0 ? 'Over' : '');
+                        const item = {
+                            kategori: kat,
+                            realisasi: realVal,
+                            rkap: rkapVal,
+                            selisih: selVal,
+                            status: computedStatus,
+                            isTotal: isTot
+                        };
+                        if (modeBiaya === 'kebun') kebunRows.push(item);
+                        else pabrikRows.push(item);
+                    }
+                }
+
+                // Gunakan hasil parse jika datanya bukan nol semua
+                const kebunHasData = kebunRows.some(x => Math.abs(x.realisasi) > 0 || Math.abs(x.rkap) > 0);
+                const pabrikHasData = pabrikRows.some(x => Math.abs(x.realisasi) > 0 || Math.abs(x.rkap) > 0);
+                if (kebunHasData) BIAYA_KEBUN_DATA = kebunRows;
+                if (pabrikHasData) BIAYA_PABRIK_DATA = pabrikRows;
+            }
+
+            recalculateBudgetsFromRequests();
+
+            // Jika bulan aktif saat ini bernilai 0 pada semua komoditas, pilih bulan terakhir yang ada datanya
+            const curRow = TREN_DATA[state.monthIdx];
+            const curHasVal = curRow && (
+                Math.abs(curRow.prod_sawit) > 0 || Math.abs(curRow.prod_karet) > 0 || Math.abs(curRow.prod_ppk) > 0 ||
+                Math.abs(curRow.cc_sawit) > 0 || Math.abs(curRow.cc_karet) > 0 || Math.abs(curRow.cc_ppk) > 0 ||
+                Math.abs(curRow.lr_sawit) > 0 || Math.abs(curRow.lr_karet) > 0
+            );
+            if (!curHasVal) {
+                let lastActiveIdx = -1;
+                for (let i = TREN_DATA.length - 1; i >= 0; i--) {
+                    const r = TREN_DATA[i];
+                    if (
+                        Math.abs(r.prod_sawit) > 0 || Math.abs(r.prod_karet) > 0 || Math.abs(r.prod_ppk) > 0 ||
+                        Math.abs(r.cc_sawit) > 0 || Math.abs(r.cc_karet) > 0 || Math.abs(r.cc_ppk) > 0 ||
+                        Math.abs(r.lr_sawit) > 0 || Math.abs(r.lr_karet) > 0
+                    ) {
+                        lastActiveIdx = i;
+                        break;
+                    }
+                }
+                if (lastActiveIdx !== -1) {
+                    state.monthIdx = lastActiveIdx;
+                }
+            }
+
+            buildMonthSlicer();
+            refreshAll();
+        }
+
+        // ==========================================
+        // 2. REKALKULASI ANGGARAN OTOMATIS
+        // ==========================================
+        function recalculateBudgetsFromRequests() {
+            const sumByCE = {};
+            PERMINTAAN_DATA.forEach(p => {
+                const key = String(p.ce).trim();
+                sumByCE[key] = (sumByCE[key] || 0) + Number(p.nilai || 0);
+            });
+
+            ANGGARAN_DATA.forEach(a => {
+                if (sumByCE[a.ce] !== undefined) {
+                    a.sd_permintaan = sumByCE[a.ce];
+                }
+                a.sisa = a.anggaran - a.sd_permintaan;
+                if (a.sisa < 0) a.status = 'Over Budget';
+                else if (a.sd_permintaan === 0) a.status = 'No Request';
+                else a.status = 'Process';
+            });
+        }
+
+        // ==========================================
+        // 3. TAMBAH DATA BARU & EKSPOR KEMBALI KE EXCEL
+        // ==========================================
+        function openAddModal() {
+            document.getElementById('inp-tgl').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function submitNewPermintaan(e) {
+            e.preventDefault();
+            const newItem = {
+                no: PERMINTAAN_DATA.length + 1,
+                ce: document.getElementById('inp-ce').value.trim(),
+                kategori: document.getElementById('inp-kat').value,
+                tanggal: document.getElementById('inp-tgl').value,
+                objek: document.getElementById('inp-objek').value.trim(),
+                no_pp: document.getElementById('inp-nopp').value.trim(),
+                nilai: Number(document.getElementById('inp-nilai').value),
+                pic: document.getElementById('inp-pic').value,
+                status: 'Aman'
+            };
+
+            PERMINTAAN_DATA.push(newItem);
+            recalculateBudgetsFromRequests();
+            refreshAll();
+            closeAddModal();
+            document.getElementById('form-permintaan').reset();
+            switchTab('anggaran');
+        }
+
+        function downloadUpdatedExcel() {
+            // Jika user sudah upload file induk, modifikasi langsung workbook aslinya
+            const wb = loadedWorkbook || XLSX.utils.book_new();
+
+            // Update/buat sheet Data_Permintaan dengan data terbaru
+            const headerRows = [
+                [], [], [],
+                ['', '', '', '', '', 'Permintaan Pemakaian Anggaran'],
+                ['', 'No.', 'Cost Element', 'Kategory', 'Tanggal', 'Objek Pekerjaan', 'Nomor Permintaan', 'Nilai Rp.', 'PIC', 'Status']
+            ];
+            const dataRows = PERMINTAAN_DATA.map((p, idx) => [
+                '', idx + 1, p.ce, p.kategori, p.tanggal, p.objek, p.no_pp, p.nilai, p.pic, p.status
+            ]);
+
+            if (wb.Sheets['Data_Permintaan']) {
+                // Sisipkan baris data mulai A6 pada sheet Data_Permintaan asli
+                XLSX.utils.sheet_add_aoa(wb.Sheets['Data_Permintaan'], dataRows, { origin: 'A6' });
+            } else {
+                const wsPerm = XLSX.utils.aoa_to_sheet([...headerRows, ...dataRows]);
+                XLSX.utils.book_append_sheet(wb, wsPerm, 'Data_Permintaan');
+            }
+
+            // Update sheet Pengawasan (kolom Permintaan Sd. Bulan Ini, Sisa, Keterangan)
+            if (wb.Sheets['Pengawasan']) {
+                const wsPeng = wb.Sheets['Pengawasan'];
+                const rawPeng = XLSX.utils.sheet_to_json(wsPeng, { header: 1, defval: '' });
+                for (let r = 5; r < rawPeng.length; r++) {
+                    const ceCell = String(rawPeng[r][2] || '').trim();
+                    const found = ANGGARAN_DATA.find(a => a.ce === ceCell);
+                    if (found) {
+                        XLSX.utils.sheet_add_aoa(wsPeng, [[found.sd_permintaan, found.sisa, found.status]], {
+                            origin: XLSX.utils.encode_cell({ r: r, c: 8 })
+                        });
+                    }
+                }
+            }
+
+            const outName = loadedFileName.replace(/\.xlsx$/i, '') + '_UPDATED.xlsx';
+            XLSX.writeFile(wb, outName);
+        }
+
+        // ==========================================
+        // 4. RENDER UI & GRAFIK
+        // ==========================================
+        function buildMonthSlicer() {
+            const box = document.getElementById('slicer-bulan');
+            box.innerHTML = TREN_DATA.map((d, idx) => `
+                <button onclick="setMonth(${idx})" data-m="${idx}"
+                    class="chip-btn ${idx === state.monthIdx ? 'active' : ''} py-2 px-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs font-mono text-center">
+                    ${d.bulan}
                 </button>
             `).join('');
         }
 
-        function setBudidaya(val) {
-            state.budidaya = val;
-            document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.val === val);
-            });
-            renderAll();
+        function setBudidaya(crop) {
+            state.crop = crop;
+            document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === crop));
+            refreshAll();
+        }
+        function getEffectiveBiayaCropOnMonthClick() {
+            if (state.crop === 'Karet') return 'Karet';
+            if (state.crop === 'Sawit') return 'Sawit';
+            // Jika komoditas aktif PPK (atau lainnya), saat bulan ditekan bergantian antara Karet & Kelapa Sawit
+            return (state.monthIdx % 2 === 1) ? 'Sawit' : 'Karet';
         }
 
-        function setBulan(idx) {
-            state.bulanIdx = idx;
-            document.querySelectorAll('#slicer-bulan .chip-btn').forEach(btn => {
-                btn.classList.toggle('active', Number(btn.dataset.m) === idx);
-            });
-            renderAll();
+        function setMonth(idx) {
+            state.monthIdx = idx;
+            // Jika bulan ditekan saat komoditas bukan Karet/Sawit atau bila user menekan bulan bergantian,
+            // sinkronkan juga komoditas aktif jika sedang mode PPK
+            if (state.crop !== 'Karet' && state.crop !== 'Sawit') {
+                const nextCrop = (idx % 2 === 1) ? 'Sawit' : 'Karet';
+                state.crop = nextCrop;
+                document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === nextCrop));
+            }
+            document.querySelectorAll('#slicer-bulan .chip-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            refreshAll();
         }
-
         function setStatusFilter(st) {
-            state.statusFilter = st;
-            document.querySelectorAll('#slicer-status .chip-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.st === st);
-            });
-            renderAll();
+            state.status = st;
+            document.querySelectorAll('#slicer-status .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+            if (st !== 'ALL' && state.tab !== 'anggaran') {
+                switchTab('anggaran');
+            }
+            refreshAll();
+        }
+        function resetAllSlicers() {
+            state.crop = 'Sawit'; state.monthIdx = 9; state.status = 'ALL';
+            setBudidaya('Sawit'); setMonth(9); setStatusFilter('ALL');
+        }
+        function switchTab(tabName) {
+            state.tab = tabName;
+            document.getElementById('tab-overview').classList.toggle('active', tabName === 'overview');
+            document.getElementById('tab-anggaran').classList.toggle('active', tabName === 'anggaran');
+            document.getElementById('view-overview').classList.toggle('hidden', tabName !== 'overview');
+            document.getElementById('view-anggaran').classList.toggle('hidden', tabName !== 'anggaran');
         }
 
-        function resetAllSlicers() {
-            state.budidaya = 'Karet';
+        function getSeriesByCrop() {
+            const key = state.crop.toLowerCase();
+            return TREN_DATA.map(r => {
+                const prodVal = parseSafeNumber(r[`prod_${key}`]);
+                const ccVal = parseSafeNumber(r[`cc_${key}`]);
+                const lrVal = key === 'ppk' ? 0 : parseSafeNumber(r[`lr_${key}`]);
+                return {
+                    bulan: r.bulan,
+                    prod: prodVal,
+                    cc: ccVal,
+                    lr: lrVal
+                };
+            });
+        }
+
+        function refreshAll() {
+            const series = getSeriesByCrop();
+            const cur = series[state.monthIdx] || series[0];
+            const cumSlice = series.slice(0, state.monthIdx + 1);
+
+            const prodSd = cumSlice.reduce((s, x) => s + x.prod, 0);
+            const ccSd = cumSlice.reduce((s, x) => s + x.cc, 0);
+            const lrSd = cumSlice.reduce((s, x) => s + x.lr, 0);
+
+            document.getElementById('summary-crop').innerText = state.crop;
+            document.getElementById('summary-month').innerText = `${cur.bulan} 2026`;
+            document.getElementById('summary-status').innerText = state.status === 'ALL' ? 'Semua' : state.status;
+            document.getElementById('chart-badge-1').innerText = state.crop;
+
+            document.getElementById('kpi-prod-bln').innerText = `${fmtNum(cur.prod)} Ton`;
+            document.getElementById('kpi-prod-sd').innerText = `${fmtNum(prodSd)} Ton`;
+            document.getElementById('kpi-cc-bln').innerText = `Rp ${fmtNum(cur.cc)} Jt`;
+            document.getElementById('kpi-cc-sd').innerText = `Rp ${fmtNum(ccSd)} Jt`;
+
+            const lrBlnEl = document.getElementById('kpi-lr-bln');
+            lrBlnEl.innerText = `Rp ${fmtNum(cur.lr)} Jt`;
+            lrBlnEl.className = `text-2xl font-extrabold font-mono mt-1.5 ${cur.lr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('kpi-lr-sd').innerText = `Rp ${fmtNum(lrSd)} Jt`;
+
+            const angFilteredForKpi = ANGGARAN_DATA.filter(r => state.status === 'ALL' || classifyAnggaranCategory(r) === state.status);
+            const totPagu = angFilteredForKpi.reduce((s, r) => s + r.anggaran, 0);
+            const totSisa = angFilteredForKpi.reduce((s, r) => s + r.sisa, 0);
+            const overCount = angFilteredForKpi.filter(r => r.status === 'Over Budget').length;
+            document.getElementById('kpi-sisa-ang').innerText = fmtM(totSisa);
+            document.getElementById('kpi-pagu-tot').innerText = fmtM(totPagu);
+            document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
+
+            renderBiayaOperasionalTables();
+            renderKategoriAnggaranOverview();
+            renderCharts(series);
+            renderAnggaranTable();
+            renderPermintaanTable();
+        }
+
+        function renderKategoriAnggaranOverview() {
+            const tbody = document.getElementById('kategori-anggaran-overview-body');
+            if (!tbody) return;
+
+            const rows = KATEGORI_ANGGARAN_LIST.map(catName => {
+                const angItems = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === catName);
+                const permItems = PERMINTAAN_DATA.filter(p => resolvePermintaanByPengawasan(p).cat === catName);
+
+                const totalAng = angItems.reduce((s, a) => s + Number(a.anggaran || 0), 0);
+                const totalPermFromAng = angItems.reduce((s, a) => s + Number(a.sd_permintaan || 0), 0);
+                const totalPermFromList = permItems.reduce((s, p) => s + Number(p.nilai || 0), 0);
+                const totalPerm = totalPermFromAng > 0 ? totalPermFromAng : totalPermFromList;
+                const totalSisa = totalAng - totalPerm;
+                const overCnt = angItems.filter(a => Number(a.sisa || 0) < 0 || a.status === 'Over Budget').length;
+
+                let statusLabel = 'No Request';
+                let badgeClass = 'bg-slate-800 text-slate-400';
+                if (overCnt > 0 || totalSisa < 0) {
+                    statusLabel = overCnt > 0 ? `${overCnt} Over` : 'Over Budget';
+                    badgeClass = 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+                } else if (totalPerm > 0 || permItems.length > 0) {
+                    statusLabel = 'Process';
+                    badgeClass = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                }
+
+                const isSelected = state.status === catName;
+                const safeCatArg = catName.replace(/'/g, "\\'");
+
+                return `
+                    <tr onclick="setStatusFilter('${safeCatArg}')" class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/15 text-white' : 'hover:bg-slate-800/40 text-slate-200'}">
+                        <td class="py-2.5 px-3 font-sans font-semibold ${isSelected ? 'text-emerald-300' : 'text-white'}">${catName}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-300">${angItems.length} pos • ${permItems.length} PP</td>
+                        <td class="py-2.5 px-3 text-right">${fmtRp(totalAng)}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-300">${fmtRp(totalPerm)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${totalSisa < 0 ? 'text-rose-400' : 'text-emerald-300'}">${fmtRp(totalSisa)}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] ${badgeClass}">${statusLabel}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            const grandAng = KATEGORI_ANGGARAN_LIST.reduce((s, c) => {
+                return s + ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === c).reduce((x, a) => x + Number(a.anggaran || 0), 0);
+            }, 0);
+            const grandPerm = KATEGORI_ANGGARAN_LIST.reduce((s, c) => {
+                const angItems = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === c);
+                const permItems = PERMINTAAN_DATA.filter(p => resolvePermintaanByPengawasan(p).cat === c);
+                const pAng = angItems.reduce((x, a) => x + Number(a.sd_permintaan || 0), 0);
+                const pList = permItems.reduce((x, p) => x + Number(p.nilai || 0), 0);
+                return s + (pAng > 0 ? pAng : pList);
+            }, 0);
+            const grandSisa = grandAng - grandPerm;
+
+            rows.push(`
+                <tr class="bg-sky-950/60 text-white font-extrabold border-t border-sky-700/60">
+                    <td class="py-2.5 px-3 font-sans text-sky-200">Total Kategori Anggaran</td>
+                    <td class="py-2.5 px-3 text-center text-sky-200">${ANGGARAN_DATA.length} pos • ${PERMINTAAN_DATA.length} PP</td>
+                    <td class="py-2.5 px-3 text-right">${fmtRp(grandAng)}</td>
+                    <td class="py-2.5 px-3 text-right text-sky-200">${fmtRp(grandPerm)}</td>
+                    <td class="py-2.5 px-3 text-right ${grandSisa < 0 ? 'text-rose-300' : 'text-emerald-300'}">${fmtRp(grandSisa)}</td>
+                    <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/20 text-sky-200 border border-sky-400/30">Rekap</span></td>
+                </tr>
+            `);
+
+            tbody.innerHTML = rows.join('');
+
+            const sumEl = document.getElementById('overview-kat-summary');
+            if (sumEl) {
+                sumEl.innerText = `${KATEGORI_ANGGARAN_LIST.length} Kategori • Total: ${fmtRp(grandAng)}`;
+            }
+        }
+
+        function renderCharts(series) {
+            const labels = series.map(x => x.bulan);
+            if (comboChartInstance) comboChartInstance.destroy();
+            comboChartInstance = new Chart(document.getElementById('comboChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: `Produksi ${state.crop} (Ton)`,
+                            data: series.map(x => x.prod),
+                            backgroundColor: labels.map((_, i) => i === state.monthIdx ? '#10b981' : 'rgba(16, 185, 129, 0.35)'),
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'Cash Cost (Juta Rp)',
+                            data: series.map(x => x.cc),
+                            borderColor: '#38bdf8',
+                            backgroundColor: '#38bdf8',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y: { position: 'left', ticks: { color: '#6ee7b7' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y1: { position: 'right', ticks: { color: '#7dd3fc' }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            if (lrChartInstance) lrChartInstance.destroy();
+            const lrVals = series.map(x => x.lr);
+            lrChartInstance = new Chart(document.getElementById('lrChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Laba / Rugi (Juta Rp)',
+                        data: lrVals,
+                        backgroundColor: lrVals.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                    }
+                }
+            });
+        }
+
+
+        const KATEGORI_ANGGARAN_LIST = [
+            'ADMI. UMUM',
+            'OVERHEAD',
+            'PABRIK KARET',
+            'TM. KARET',
+            'TM. KELAPA SAWIT'
+        ];
+
+        function classifyAnggaranCategory(item) {
+            const katExplicit = String((item && item.kategori) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+            const grpAndUraian = [
+                item && item.group,
+                item && item.uraian,
+                item && item.objek
+            ].map(v => String(v || '').toUpperCase()).join(' ');
+            const ceCode = String((item && item.ce) || '').toUpperCase().trim();
+
+            if (katExplicit === 'ADMI. UMUM' || katExplicit === 'ADMI UMUM' || katExplicit === 'ADM. UMUM' || katExplicit.includes('ADMI') || katExplicit.includes('UMUM') || grpAndUraian.includes('ADMI. UMUM') || grpAndUraian.includes('ADM. UMUM') || ceCode.endsWith('AU')) {
+                return 'ADMI. UMUM';
+            }
+            if (katExplicit === 'OVERHEAD' || katExplicit.includes('OVERHEAD') || katExplicit.includes('OVH') || grpAndUraian.includes('OVERHEAD') || ceCode.endsWith('OH')) {
+                return 'OVERHEAD';
+            }
+            if (katExplicit === 'PABRIK KARET' || katExplicit.includes('PABRIK') || katExplicit.includes('PPK') || grpAndUraian.includes('PABRIK KARET') || grpAndUraian.includes('PENGOLAHAN KARET') || ceCode.endsWith('PPK') || ceCode.endsWith('PBK')) {
+                return 'PABRIK KARET';
+            }
+            if (katExplicit === 'TM. KELAPA SAWIT' || katExplicit === 'TM KELAPA SAWIT' || katExplicit.includes('SAWIT') || katExplicit.includes('KS') || grpAndUraian.includes('KELAPA SAWIT') || grpAndUraian.includes('SAWIT') || ceCode.endsWith('KS')) {
+                return 'TM. KELAPA SAWIT';
+            }
+            if (katExplicit === 'TM. KARET' || katExplicit === 'TM KARET' || katExplicit.includes('KARET') || katExplicit.includes('KR') || grpAndUraian.includes('KARET') || ceCode.endsWith('KR')) {
+                return 'TM. KARET';
+            }
+            return '';
+        }
+
+        function renderAnggaranTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+            const filtered = ANGGARAN_DATA.filter(r => {
+                const cat = classifyAnggaranCategory(r);
+                const matchStatus = state.status === 'ALL' || cat === state.status;
+                const matchText = !q || r.ce.toLowerCase().includes(q) || r.uraian.toLowerCase().includes(q) || r.group.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+                return matchStatus && matchText;
+            });
+
+            document.getElementById('anggaran-table-body').innerHTML = filtered.map(r => {
+                let badge = 'bg-slate-800 text-slate-400';
+                if (r.status === 'Over Budget') badge = 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+                if (r.status === 'Process') badge = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 text-slate-400">${r.group}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300">${r.ce}</td>
+                        <td class="py-2.5 px-3 font-medium text-white">${r.uraian}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.anggaran)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.sd_permintaan)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-semibold ${r.sisa < 0 ? 'text-rose-400' : 'text-slate-200'}">${fmtRp(r.sisa)}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] ${badge}">${r.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function resolvePermintaanByPengawasan(permItem) {
+            const ceClean = String((permItem && permItem.ce) || '').trim().toUpperCase();
+            // 1. Cocokkan langsung dengan Cost Element pada sheet Pengawasan
+            let pengMatch = ANGGARAN_DATA.find(a => String(a.ce || '').trim().toUpperCase() === ceClean);
+
+            // 2. Jika CE belum persis sama, cek berdasarkan klasifikasi kategori & kecocokan kata kunci uraian
+            const permCat = classifyAnggaranCategory(permItem);
+            if (!pengMatch && permCat) {
+                const candidates = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === permCat);
+                const objWords = String((permItem && permItem.objek) || '')
+                    .toLowerCase()
+                    .split(/[^a-z0-9]+/)
+                    .filter(w => w.length >= 4);
+                if (candidates.length > 0) {
+                    pengMatch = candidates.find(c =>
+                        objWords.some(w => String(c.uraian || '').toLowerCase().includes(w))
+                    ) || candidates[0];
+                }
+            }
+
+            const resolvedCat = (pengMatch && classifyAnggaranCategory(pengMatch))
+                || permCat
+                || (permItem && permItem.kategori)
+                || '-';
+            const resolvedUraian = (pengMatch && pengMatch.uraian) || '';
+            const resolvedGroup = (pengMatch && pengMatch.group) || '';
+            const resolvedCE = (pengMatch && pengMatch.ce) || (permItem && permItem.ce) || '-';
+
+            return {
+                cat: resolvedCat,
+                ce: resolvedCE,
+                uraianPengawasan: resolvedUraian,
+                groupPengawasan: resolvedGroup,
+                pengMatch
+            };
+        }
+
+        function renderPermintaanTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+
+            // Petakan urutan Cost Element sesuai sheet Pengawasan agar tampil persis mengikuti sheet Pengawasan
+            const pengOrderMap = new Map();
+            ANGGARAN_DATA.forEach((a, idx) => {
+                pengOrderMap.set(String(a.ce || '').trim().toUpperCase(), idx);
+            });
+
+            const enriched = PERMINTAAN_DATA.map((r, origIdx) => {
+                const info = resolvePermintaanByPengawasan(r);
+                const ceKey = String(info.ce || r.ce || '').trim().toUpperCase();
+                const pengIdx = pengOrderMap.has(ceKey) ? pengOrderMap.get(ceKey) : 999999;
+                return {
+                    item: r,
+                    cat: info.cat,
+                    ceRef: info.ce,
+                    uraianPengawasan: info.uraianPengawasan,
+                    groupPengawasan: info.groupPengawasan,
+                    pengMatch: info.pengMatch,
+                    pengIdx,
+                    origIdx
+                };
+            });
+
+            enriched.sort((a, b) => {
+                if (a.pengIdx !== b.pengIdx) return a.pengIdx - b.pengIdx;
+                return a.origIdx - b.origIdx;
+            });
+
+            const filtered = enriched.filter(({ item: r, cat, ceRef, uraianPengawasan, groupPengawasan }) => {
+                const matchCat = state.status === 'ALL' || cat === state.status;
+                if (!matchCat) return false;
+                if (!q) return true;
+                return (
+                    String(r.objek || '').toLowerCase().includes(q) ||
+                    String(r.kategori || '').toLowerCase().includes(q) ||
+                    String(r.no_pp || '').toLowerCase().includes(q) ||
+                    String(r.ce || '').toLowerCase().includes(q) ||
+                    String(ceRef || '').toLowerCase().includes(q) ||
+                    String(cat || '').toLowerCase().includes(q) ||
+                    String(uraianPengawasan || '').toLowerCase().includes(q) ||
+                    String(groupPengawasan || '').toLowerCase().includes(q)
+                );
+            });
+
+            const totalNilaiPerm = filtered.reduce((sum, entry) => sum + Number(entry.item.nilai || 0), 0);
+            const labelCat = state.status === 'ALL' ? 'Semua Kategori' : state.status;
+            document.getElementById('permintaan-count').innerText = `${filtered.length} permintaan (${labelCat}) • Total: ${fmtRp(totalNilaiPerm)}`;
+
+            // Daftar pos/baris pada sheet Pengawasan untuk kategori aktif (atau semua)
+            const pengPosInCat = ANGGARAN_DATA.filter(a => {
+                const aCat = classifyAnggaranCategory(a);
+                const matchCat = state.status === 'ALL' || aCat === state.status;
+                if (!matchCat) return false;
+                if (!q) return true;
+                return (
+                    String(a.ce || '').toLowerCase().includes(q) ||
+                    String(a.uraian || '').toLowerCase().includes(q) ||
+                    String(a.group || '').toLowerCase().includes(q) ||
+                    String(aCat || '').toLowerCase().includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                const posInfoHtml = pengPosInCat.length > 0
+                    ? `<div class="mt-2 text-[11px] text-slate-400">
+                        Pos Cost Element di sheet Pengawasan untuk <span class="text-sky-300 font-mono">${labelCat}</span>:
+                        <span class="text-slate-300">${pengPosInCat.map(p => `${p.ce} (${p.uraian})`).join(', ')}</span>
+                       </div>`
+                    : '';
+                document.getElementById('permintaan-table-body').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-6 px-4 text-center text-slate-400">
+                            <div>Belum ada rincian permintaan barang & jasa untuk kategori <span class="font-semibold text-emerald-300">${labelCat}</span>.</div>
+                            ${posInfoHtml}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            document.getElementById('permintaan-table-body').innerHTML = filtered.map(({ item: r, cat, ceRef, uraianPengawasan, groupPengawasan, pengMatch }) => {
+                const pengMetaParts = [];
+                if (uraianPengawasan) pengMetaParts.push(`Uraian: ${uraianPengawasan}`);
+                if (groupPengawasan) pengMetaParts.push(`Kelompok: ${groupPengawasan}`);
+                if (pengMatch) pengMetaParts.push(`Sisa Pagu: ${fmtRp(pengMatch.sisa)}`);
+                const subInfo = pengMetaParts.length > 0
+                    ? `<div class="text-[11px] text-slate-400 mt-0.5 font-mono">Sheet Pengawasan • ${pengMetaParts.join(' | ')}</div>`
+                    : '';
+                const ceDisplay = (ceRef && ceRef !== '-' && ceRef !== r.ce)
+                    ? `<span title="CE Asli: ${r.ce || '-'}">${ceRef}</span>`
+                    : (r.ce || ceRef || '-');
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 font-mono text-sky-300">${r.no_pp || '-'}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300">${ceDisplay}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${r.tanggal || '-'}</td>
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700 text-[11px] font-medium">${cat}</span></td>
+                        <td class="py-2.5 px-3 text-white" title="${r.objek || ''}">
+                            <div>${r.objek || '-'}</div>
+                            ${subInfo}
+                        </td>
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${r.pic || '-'}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+
+
+        function getSdBulanFactor() {
+            const series = getSeriesByCrop();
+            const curIdx = Math.max(0, Math.min(state.monthIdx, series.length - 1));
+            const cumSelected = series.slice(0, curIdx + 1).reduce((s, x) => s + Math.abs(x.cc || 0), 0);
+            const totalAll = series.reduce((s, x) => s + Math.abs(x.cc || 0), 0);
+            if (totalAll > 0) {
+                return cumSelected / totalAll;
+            }
+            return (curIdx + 1) / 12;
+        }
+
+        function getScaledBiayaList(baseList) {
+            const factor = getSdBulanFactor();
+            return baseList.map(item => {
+                const realScaled = item.realisasi * factor;
+                const rkapScaled = item.rkap * factor;
+                const selScaled = realScaled - rkapScaled;
+                const isOver = selScaled > 0;
+                return {
+                    ...item,
+                    realisasi: realScaled,
+                    rkap: rkapScaled,
+                    selisih: selScaled,
+                    status: isOver ? 'Over' : ''
+                };
+            });
+        }
+
+        function getBiayaSourceByActiveCrop() {
+            const activeCrop = (state.crop === 'Karet') ? 'Karet' : 'Sawit';
+            const kebunBase = (BIAYA_KEBUN_BY_CROP && BIAYA_KEBUN_BY_CROP[activeCrop]) || BIAYA_KEBUN_DATA;
+            const pabrikBase = (BIAYA_PABRIK_BY_CROP && BIAYA_PABRIK_BY_CROP[activeCrop]) || BIAYA_PABRIK_DATA;
+            return { activeCrop, kebunBase, pabrikBase };
+        }
+
+        function renderBiayaOperasionalTables() {
+            const { activeCrop, kebunBase, pabrikBase } = getBiayaSourceByActiveCrop();
+            const kebunScaled = getScaledBiayaList(kebunBase);
+            const pabrikScaled = getScaledBiayaList(pabrikBase);
+
+            const buildRows = (list) => list.map(r => {
+                const isOver = String(r.status || '').toLowerCase().includes('over') || Number(r.selisih) > 0;
+                const rowClass = r.isTotal
+                    ? 'bg-sky-900/60 text-white font-extrabold border-y border-sky-500/50'
+                    : (isOver ? 'bg-rose-950/35 hover:bg-rose-900/30 text-slate-100' : 'hover:bg-slate-800/40 text-slate-200');
+                const selClass = isOver
+                    ? 'bg-rose-500/20 text-rose-200 font-bold'
+                    : 'text-slate-200';
+                const statusBadge = isOver
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 text-[10px] font-bold">▲ Over</span>`
+                    : `<span class="text-slate-600 text-[10px]">—</span>`;
+
+                return `
+                    <tr class="${rowClass} transition">
+                        <td class="py-1.5 px-2.5 font-sans ${r.isTotal ? 'font-bold text-sky-200' : 'font-medium'}">${r.kategori}</td>
+                        <td class="py-1.5 px-2.5 text-right">${fmtRibuan(r.realisasi)}</td>
+                        <td class="py-1.5 px-2.5 text-right">${fmtRibuan(r.rkap)}</td>
+                        <td class="py-1.5 px-2.5 text-right ${selClass}">${fmtSelisih(r.selisih)}</td>
+                        <td class="py-1.5 px-2.5 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const kebunEl = document.getElementById('biaya-kebun-body');
+            const pabrikEl = document.getElementById('biaya-pabrik-body');
+            if (kebunEl) kebunEl.innerHTML = buildRows(kebunScaled);
+            if (pabrikEl) pabrikEl.innerHTML = buildRows(pabrikScaled);
+            const curBulanLbl = (TREN_DATA[state.monthIdx] && TREN_DATA[state.monthIdx].bulan) || 'Okt';
+            const cropLbl = activeCrop === 'Karet' ? 'Karet' : 'Kelapa Sawit';
+            const kTitle = document.getElementById('title-biaya-kebun');
+            const pTitle = document.getElementById('title-biaya-pabrik');
+            if (kTitle) kTitle.innerText = `Realisasi Biaya Operasional Kebun (${cropLbl}) Sd. ${curBulanLbl} (Rp.000)`;
+            if (pTitle) pTitle.innerText = `Realisasi Biaya Operasional Pabrik (${cropLbl}) Sd. ${curBulanLbl} (Rp.000)`;
+
+        }
+
+        buildMonthSlicer();
+        refreshAll();
+    </script>
+</body>
+</html>

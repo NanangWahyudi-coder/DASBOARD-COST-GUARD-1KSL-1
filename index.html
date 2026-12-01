@@ -421,26 +421,8 @@
         const fmtM = (n) => 'Rp ' + (Number(n || 0) / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
 
         // ==========================================
-        // 1. BACA FILE EXCEL INDUK (.XLSX)
+        // 1. BACA FILE EXCEL INDUK (.XLSX) YANG UPDATE
         // ==========================================
-        function handleExcelUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            loadedFileName = file.name;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const data = new Uint8Array(e.target.result);
-                loadedWorkbook = XLSX.read(data, { type: 'array', cellDates: true });
-                parseWorkbookToDashboard(loadedWorkbook);
-
-                const badge = document.getElementById('excel-status-badge');
-                badge.innerText = `Tersinkron: ${loadedFileName}`;
-                badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
         const MONTH_LABELS_12 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
         const EXCEL_DATE_NUM_MAP = {
             45658: 'Jan', 45689: 'Feb', 45717: 'Mar', 45748: 'Apr', 45778: 'Mei', 45809: 'Jun',
@@ -448,6 +430,62 @@
             46023: 'Jan', 46054: 'Feb', 46082: 'Mar', 46113: 'Apr', 46143: 'Mei', 46174: 'Jun',
             46204: 'Jul', 46235: 'Ags', 46266: 'Sep', 46296: 'Okt', 46327: 'Nop', 46357: 'Des'
         };
+
+        function parseSafeNumber(val) {
+            if (val === null || val === undefined || val === '') return 0;
+            if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+            if (val instanceof Date) return 0;
+            let s = String(val).trim();
+            if (!s) return 0;
+            // Handle negative accounting parentheses e.g. (1,234.50)
+            let isNeg = false;
+            if (/^\(.*\)$/.test(s)) {
+                isNeg = true;
+                s = s.slice(1, -1).trim();
+            }
+            s = s.replace(/rp/gi, '').replace(/\s+/g, '');
+            if (s.includes(',') && s.includes('.')) {
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    // Format Indonesia: 1.234.567,89
+                    s = s.replace(/\./g, '').replace(',', '.');
+                } else {
+                    // Format US: 1,234,567.89
+                    s = s.replace(/,/g, '');
+                }
+            } else if (s.includes(',')) {
+                const parts = s.split(',');
+                if (parts.length === 2 && parts[1].length <= 3 && !/^\d{1,3}(,\d{3})+$/.test(s)) {
+                    s = s.replace(',', '.');
+                } else {
+                    s = s.replace(/,/g, '');
+                }
+            }
+            const num = Number(s);
+            if (!Number.isFinite(num)) return 0;
+            return isNeg ? -Math.abs(num) : num;
+        }
+
+        function formatExcelDate(rawVal) {
+            if (!rawVal) return '';
+            if (rawVal instanceof Date && !isNaN(rawVal)) {
+                const y = rawVal.getUTCFullYear();
+                const m = String(rawVal.getUTCMonth() + 1).padStart(2, '0');
+                const d = String(rawVal.getUTCDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 80000) {
+                const parsed = XLSX.SSF.parse_date_code(rawVal);
+                if (parsed && parsed.y && parsed.m && parsed.d) {
+                    return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+                }
+            }
+            const s = String(rawVal).trim();
+            const dObj = new Date(s);
+            if (!isNaN(dObj.getTime()) && /\d{4}/.test(s)) {
+                return dObj.toISOString().slice(0, 10);
+            }
+            return s;
+        }
 
         function normalizeMonthLabel(rawVal, fallbackIdx) {
             if (rawVal instanceof Date && !isNaN(rawVal)) {
@@ -463,6 +501,9 @@
             const s = String(rawVal ?? '').trim();
             if (!s) return '';
             const lower = s.toLowerCase();
+            if (lower.startsWith('total') || lower.startsWith('jumlah') || lower.startsWith('sd.') || lower.includes('tahun')) {
+                return '';
+            }
             const matchMap = {
                 'jan': 'Jan', 'januari': 'Jan', 'january': 'Jan',
                 'feb': 'Feb', 'februari': 'Feb', 'february': 'Feb',
@@ -484,139 +525,314 @@
             if (/^\d+(\.\d+)?$/.test(s)) {
                 const num = Math.round(Number(s));
                 if (EXCEL_DATE_NUM_MAP[num]) return EXCEL_DATE_NUM_MAP[num];
+                if (num >= 1 && num <= 12) return MONTH_LABELS_12[num - 1];
                 return MONTH_LABELS_12[fallbackIdx] || '';
             }
             return s;
         }
 
+        function findSheetByName(wb, candidates) {
+            if (!wb || !wb.SheetNames) return null;
+            for (const cand of candidates) {
+                if (wb.Sheets[cand]) return wb.Sheets[cand];
+            }
+            const lowerNames = wb.SheetNames.map(n => ({ orig: n, norm: n.toLowerCase().replace(/[^a-z0-9]/g, '') }));
+            for (const cand of candidates) {
+                const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const hit = lowerNames.find(item => item.norm === target || item.norm.includes(target));
+                if (hit) return wb.Sheets[hit.orig];
+            }
+            return null;
+        }
+
+        function handleExcelUpload(event) {
+            const inputEl = event.target;
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+
+            const badge = document.getElementById('excel-status-badge');
+            badge.innerText = `Memproses: ${file.name}...`;
+            badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array', cellDates: true, cellNF: false, cellText: false });
+
+                    if (!wb.SheetNames || wb.SheetNames.length === 0) {
+                        throw new Error('File Excel tidak memiliki sheet yang dapat dibaca.');
+                    }
+
+                    loadedWorkbook = wb;
+                    loadedFileName = file.name;
+
+                    parseWorkbookToDashboard(loadedWorkbook);
+
+                    badge.innerText = `Tersinkron: ${loadedFileName}`;
+                    badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                } catch (err) {
+                    console.error('Gagal memuat file Excel:', err);
+                    badge.innerText = `Gagal Muat: ${file.name}`;
+                    badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                    alert('Gagal membaca file Excel: ' + (err && err.message ? err.message : 'Format file tidak valid.'));
+                } finally {
+                    // Reset input agar file yang sama (setelah diedit/disimpan ulang) bisa diupload lagi
+                    inputEl.value = '';
+                }
+            };
+            reader.onerror = function() {
+                badge.innerText = 'Error Membaca File';
+                badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                inputEl.value = '';
+                alert('Terjadi kesalahan saat membaca file dari perangkat.');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
         function parseWorkbookToDashboard(wb) {
             // A. Parse Sheet 'Tren' secara ketat hanya untuk 12 baris bulan (Jan-Des) & deteksi kolom Sawit/Karet/PPK
-            if (wb.Sheets['Tren']) {
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Tren'], { header: 1, defval: null, cellDates: true, raw: true });
-                // Deteksi posisi kolom dari baris header (biasanya row index 3 = Row 4 di Excel)
+            const wsTren = findSheetByName(wb, ['Tren', 'Trend', 'Tren Bulanan']);
+            if (wsTren) {
+                const rows = XLSX.utils.sheet_to_json(wsTren, { header: 1, defval: null, cellDates: true, raw: true });
                 let colMap = {
                     prod_sawit: 2, prod_karet: 3, prod_ppk: 4,
                     cc_sawit: 5, cc_karet: 6, cc_ppk: 7,
                     lr_sawit: 9, lr_karet: 10
                 };
-                for (let hr = 0; hr < Math.min(8, rows.length); hr++) {
-                    const hrow = rows[hr] || [];
+
+                // Deteksi posisi header per blok (Produksi, Cash Cost, Laba Rugi)
+                let groupRowIdx = -1;
+                let subRowIdx = -1;
+                for (let r = 0; r < Math.min(8, rows.length); r++) {
+                    const hrow = rows[r] || [];
+                    const hasGroup = hrow.some(v => /produksi/i.test(String(v || ''))) ||
+                                     hrow.some(v => /cash\s*cost/i.test(String(v || '')));
                     const hasSub = hrow.some(v => String(v || '').trim().toLowerCase() === 'sawit') &&
                                    hrow.some(v => String(v || '').trim().toLowerCase() === 'karet');
-                    if (hasSub) {
-                        let section = 'prod';
+                    if (hasGroup && groupRowIdx === -1) groupRowIdx = r;
+                    if (hasSub && subRowIdx === -1) subRowIdx = r;
+                }
+
+                if (subRowIdx !== -1) {
+                    const subRow = rows[subRowIdx] || [];
+                    const grpRow = groupRowIdx !== -1 ? (rows[groupRowIdx] || []) : [];
+
+                    // Cari batas awal tiap grup jika ada
+                    let prodStart = 2, ccStart = -1, lrStart = -1;
+                    for (let c = 1; c < grpRow.length; c++) {
+                        const gtxt = String(grpRow[c] || '').toLowerCase();
+                        if (gtxt.includes('cash') && ccStart === -1) ccStart = c;
+                        if ((gtxt.includes('laba') || gtxt.includes('rugi')) && lrStart === -1) lrStart = c;
+                    }
+
+                    if (ccStart !== -1 || lrStart !== -1) {
+                        const bounds = [
+                            { name: 'prod', start: 2, end: ccStart !== -1 ? ccStart : (lrStart !== -1 ? lrStart : subRow.length) },
+                            { name: 'cc', start: ccStart !== -1 ? ccStart : subRow.length, end: lrStart !== -1 ? lrStart : subRow.length },
+                            { name: 'lr', start: lrStart !== -1 ? lrStart : subRow.length, end: subRow.length }
+                        ];
+                        bounds.forEach(b => {
+                            for (let c = b.start; c < b.end; c++) {
+                                const lbl = String(subRow[c] || '').trim().toLowerCase();
+                                if (b.name === 'prod') {
+                                    if (lbl === 'sawit') colMap.prod_sawit = c;
+                                    else if (lbl === 'karet') colMap.prod_karet = c;
+                                    else if (lbl === 'ppk') colMap.prod_ppk = c;
+                                } else if (b.name === 'cc') {
+                                    if (lbl === 'sawit') colMap.cc_sawit = c;
+                                    else if (lbl === 'karet') colMap.cc_karet = c;
+                                    else if (lbl === 'ppk') colMap.cc_ppk = c;
+                                } else if (b.name === 'lr') {
+                                    if (lbl === 'sawit') colMap.lr_sawit = c;
+                                    else if (lbl === 'karet') colMap.lr_karet = c;
+                                }
+                            }
+                        });
+                    } else {
                         let sawitIdx = [], karetIdx = [], ppkIdx = [];
-                        for (let c = 2; c < hrow.length; c++) {
-                            const lbl = String(hrow[c] || '').trim().toLowerCase();
+                        for (let c = 2; c < subRow.length; c++) {
+                            const lbl = String(subRow[c] || '').trim().toLowerCase();
                             if (lbl === 'sawit') sawitIdx.push(c);
                             else if (lbl === 'karet') karetIdx.push(c);
                             else if (lbl === 'ppk') ppkIdx.push(c);
                         }
-                        if (sawitIdx.length >= 2) colMap.prod_sawit = sawitIdx[0];
-                        if (sawitIdx.length >= 3) colMap.cc_sawit = sawitIdx[1];
+                        if (sawitIdx.length >= 1) colMap.prod_sawit = sawitIdx[0];
+                        if (sawitIdx.length >= 2) colMap.cc_sawit = sawitIdx[1];
                         if (sawitIdx.length >= 3) colMap.lr_sawit = sawitIdx[2];
-                        if (karetIdx.length >= 2) colMap.prod_karet = karetIdx[0];
+                        if (karetIdx.length >= 1) colMap.prod_karet = karetIdx[0];
                         if (karetIdx.length >= 2) colMap.cc_karet = karetIdx[1];
                         if (karetIdx.length >= 3) colMap.lr_karet = karetIdx[2];
                         if (ppkIdx.length >= 1) colMap.prod_ppk = ppkIdx[0];
                         if (ppkIdx.length >= 2) colMap.cc_ppk = ppkIdx[1];
-                        break;
                     }
                 }
 
-                // Ambil tepat 12 baris bulan dari sheet Tren (skip baris 'Total' / 'Jumlah' / 'Sd.')
-                const newTren = [];
+                // Deteksi kolom bulan (biasanya kolom 1 / B, atau kolom 0 / A)
+                let monthCol = 1;
+                const sampleMonthMatches = [0, 1, 2].map(c => {
+                    let hits = 0;
+                    for (let r = 0; r < rows.length; r++) {
+                        const norm = normalizeMonthLabel((rows[r] || [])[c], -1);
+                        if (MONTH_LABELS_12.includes(norm)) hits++;
+                    }
+                    return { c, hits };
+                });
+                sampleMonthMatches.sort((a, b) => b.hits - a.hits);
+                if (sampleMonthMatches[0] && sampleMonthMatches[0].hits > 0) {
+                    monthCol = sampleMonthMatches[0].c;
+                }
+
                 const monthRows = [];
                 for (let r = 0; r < rows.length; r++) {
                     const row = rows[r];
                     if (!row) continue;
-                    const cellB = String(row[1] ?? '').trim();
-                    const cellBlower = cellB.toLowerCase();
-                    // Abaikan baris total/akumulasi tahunan
-                    if (cellBlower.startsWith('total') || cellBlower.startsWith('jumlah') || cellBlower.startsWith('sd.') || cellBlower.includes('tahun')) {
+                    const cellRaw = String(row[monthCol] ?? '').trim().toLowerCase();
+                    if (cellRaw.startsWith('total') || cellRaw.startsWith('jumlah') || cellRaw.startsWith('sd.') || cellRaw.includes('tahun')) {
                         continue;
                     }
-                    const norm = normalizeMonthLabel(row[1], -1);
-                    const validMonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
-                    if (validMonthNames.includes(norm)) {
+                    const norm = normalizeMonthLabel(row[monthCol], -1);
+                    if (MONTH_LABELS_12.includes(norm)) {
                         monthRows.push({ row, norm });
                     }
                 }
 
-                // Pastikan urut Jan s/d Des (maksimal 12 bulan)
+                const newTren = [];
                 for (let mIdx = 0; mIdx < 12; mIdx++) {
                     const targetMonth = MONTH_LABELS_12[mIdx];
                     const found = monthRows.find(item => item.norm === targetMonth);
                     const row = found ? found.row : [];
                     newTren.push({
                         bulan: targetMonth,
-                        prod_sawit: Number(row[colMap.prod_sawit]) || 0,
-                        prod_karet: Number(row[colMap.prod_karet]) || 0,
-                        prod_ppk: Number(row[colMap.prod_ppk]) || 0,
-                        cc_sawit: Number(row[colMap.cc_sawit]) || 0,
-                        cc_karet: Number(row[colMap.cc_karet]) || 0,
-                        cc_ppk: Number(row[colMap.cc_ppk]) || 0,
-                        lr_sawit: Number(row[colMap.lr_sawit]) || 0,
-                        lr_karet: Number(row[colMap.lr_karet]) || 0
+                        prod_sawit: parseSafeNumber(row[colMap.prod_sawit]),
+                        prod_karet: parseSafeNumber(row[colMap.prod_karet]),
+                        prod_ppk: parseSafeNumber(row[colMap.prod_ppk]),
+                        cc_sawit: parseSafeNumber(row[colMap.cc_sawit]),
+                        cc_karet: parseSafeNumber(row[colMap.cc_karet]),
+                        cc_ppk: parseSafeNumber(row[colMap.cc_ppk]),
+                        lr_sawit: parseSafeNumber(row[colMap.lr_sawit]),
+                        lr_karet: parseSafeNumber(row[colMap.lr_karet])
                     });
                 }
                 if (newTren.length === 12) TREN_DATA = newTren;
             }
 
-            // B. Parse Sheet 'Data_Permintaan'
-            if (wb.Sheets['Data_Permintaan']) {
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Data_Permintaan'], { header: 1, defval: '' });
+            // B. Parse Sheet 'Data_Permintaan' (deteksi header otomatis agar tahan terhadap perubahan baris/kolom)
+            const wsPerm = findSheetByName(wb, ['Data_Permintaan', 'Permintaan', 'Data Permintaan']);
+            if (wsPerm) {
+                const rows = XLSX.utils.sheet_to_json(wsPerm, { header: 1, defval: '', cellDates: true, raw: true });
+                let headerRowIdx = -1;
+                let idxMap = { no: 1, ce: 2, kategori: 3, tanggal: 4, objek: 5, no_pp: 6, nilai: 7, pic: 8, status: 9 };
+
+                for (let r = 0; r < Math.min(12, rows.length); r++) {
+                    const rcells = (rows[r] || []).map(v => String(v || '').trim().toLowerCase());
+                    const hasCE = rcells.some(s => s.includes('cost element') || s === 'ce');
+                    const hasNilai = rcells.some(s => s.includes('nilai') || s.includes('jumlah') || s.includes('rp'));
+                    if (hasCE && hasNilai) {
+                        headerRowIdx = r;
+                        rcells.forEach((txt, c) => {
+                            if (txt === 'no.' || txt === 'no') idxMap.no = c;
+                            else if (txt.includes('cost element') || txt === 'ce') idxMap.ce = c;
+                            else if (txt.includes('kategor') || txt.includes('categor')) idxMap.kategori = c;
+                            else if (txt.includes('tanggal') || txt.includes('tgl') || txt.includes('date')) idxMap.tanggal = c;
+                            else if (txt.includes('objek') || txt.includes('pekerjaan') || txt.includes('uraian')) idxMap.objek = c;
+                            else if (txt.includes('nomor permintaan') || txt.includes('no. pp') || txt.includes('no pp') || txt === 'pp') idxMap.no_pp = c;
+                            else if (txt.includes('nilai') || txt.includes('rupiah') || txt.includes('rp')) idxMap.nilai = c;
+                            else if (txt === 'pic') idxMap.pic = c;
+                            else if (txt === 'status' || txt.includes('ket')) idxMap.status = c;
+                        });
+                        break;
+                    }
+                }
+
+                const startR = headerRowIdx !== -1 ? headerRowIdx + 1 : 5;
                 const newPerm = [];
-                for (let r = 5; r < rows.length; r++) {
+                for (let r = startR; r < rows.length; r++) {
                     const row = rows[r];
-                    if (row[1] !== '' && row[7] !== '' && !isNaN(Number(row[7]))) {
-                        let tglStr = '';
-                        if (row[4] instanceof Date && !isNaN(row[4])) {
-                            tglStr = row[4].toISOString().slice(0, 10);
-                        } else {
-                            tglStr = String(row[4] || '');
-                        }
+                    if (!row) continue;
+                    const ceVal = String(row[idxMap.ce] ?? '').trim();
+                    const objekVal = String(row[idxMap.objek] ?? '').trim();
+                    const nilaiRaw = row[idxMap.nilai];
+                    const nilaiNum = parseSafeNumber(nilaiRaw);
+                    const noVal = String(row[idxMap.no] ?? '').trim().toLowerCase();
+
+                    if (noVal.startsWith('total') || noVal.startsWith('jumlah') || objekVal.toLowerCase().startsWith('total')) {
+                        continue;
+                    }
+
+                    if ((ceVal || objekVal || String(row[idxMap.no_pp] ?? '').trim()) && (nilaiRaw !== '' && !isNaN(nilaiNum))) {
                         newPerm.push({
-                            no: row[1],
-                            ce: String(row[2] || '').trim(),
-                            kategori: String(row[3] || '').trim(),
-                            tanggal: tglStr,
-                            objek: String(row[5] || '').trim(),
-                            no_pp: String(row[6] || '').trim(),
-                            nilai: Number(row[7]) || 0,
-                            pic: String(row[8] || '-').trim(),
-                            status: String(row[9] || 'Aman').trim()
+                            no: row[idxMap.no] !== '' ? row[idxMap.no] : (newPerm.length + 1),
+                            ce: ceVal,
+                            kategori: String(row[idxMap.kategori] ?? '').trim(),
+                            tanggal: formatExcelDate(row[idxMap.tanggal]),
+                            objek: objekVal,
+                            no_pp: String(row[idxMap.no_pp] ?? '').trim(),
+                            nilai: nilaiNum,
+                            pic: String(row[idxMap.pic] ?? '-').trim() || '-',
+                            status: String(row[idxMap.status] ?? 'Aman').trim() || 'Aman'
                         });
                     }
                 }
                 if (newPerm.length > 0) PERMINTAAN_DATA = newPerm;
             }
 
-            // C. Parse Sheet 'Pengawasan'
-            if (wb.Sheets['Pengawasan']) {
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Pengawasan'], { header: 1, defval: '' });
+            // C. Parse Sheet 'Pengawasan' (deteksi header otomatis agar tahan terhadap perubahan baris/kolom)
+            const wsPeng = findSheetByName(wb, ['Pengawasan', 'Pengawasan Anggaran', 'Anggaran']);
+            if (wsPeng) {
+                const rows = XLSX.utils.sheet_to_json(wsPeng, { header: 1, defval: '', raw: true });
+                let pHeaderIdx = -1;
+                let pMap = { ce: 2, uraian: 3, anggaran: 4, sd_permintaan: 8, sisa: 9, status: 10 };
+
+                for (let r = 0; r < Math.min(12, rows.length); r++) {
+                    const rcells = (rows[r] || []).map(v => String(v || '').trim().toLowerCase());
+                    const hasCE = rcells.some(s => s.includes('cost element'));
+                    const hasAng = rcells.some(s => s.includes('anggaran'));
+                    if (hasCE && hasAng) {
+                        pHeaderIdx = r;
+                        rcells.forEach((txt, c) => {
+                            if (txt.includes('cost element')) pMap.ce = c;
+                            else if (txt.includes('uraian') || txt.includes('pekerjaan')) pMap.uraian = c;
+                            else if (txt === 'anggaran') pMap.anggaran = c;
+                            else if (txt.includes('sd.') || txt.includes('s/d') || txt.includes('permintaan')) pMap.sd_permintaan = c;
+                            else if (txt.includes('sisa')) pMap.sisa = c;
+                            else if (txt.includes('keterangan') || txt === 'status') pMap.status = c;
+                        });
+                        break;
+                    }
+                }
+
+                const startP = pHeaderIdx !== -1 ? pHeaderIdx + 2 : 5;
                 const newAng = [];
                 let currentGroup = 'Umum';
-                for (let r = 5; r < rows.length; r++) {
+                for (let r = startP; r < rows.length; r++) {
                     const row = rows[r];
-                    const ce = String(row[2] || '').trim();
-                    const uraian = String(row[3] || '').trim();
-                    const ang = Number(row[4]) || 0;
-                    if (uraian && !ce && ang === 0) {
-                        currentGroup = uraian;
+                    if (!row) continue;
+                    const ce = String(row[pMap.ce] ?? '').trim();
+                    const uraian = String(row[pMap.uraian] ?? '').trim();
+                    const ang = parseSafeNumber(row[pMap.anggaran]);
+                    const uLower = uraian.toLowerCase();
+
+                    if (!uraian) continue;
+                    if (uLower.startsWith('total') || uLower.startsWith('jumlah')) continue;
+
+                    // Baris kategori/kelompok (misal: Tanaman Menghasilkan Karet) atau subtotal kelompok
+                    if (!ce) {
+                        if (!uLower.startsWith('tm.') && !uLower.startsWith('tm ') && !uLower.startsWith('pabrik') && !uLower.startsWith('overhead') && !uLower.startsWith('admi')) {
+                            currentGroup = uraian;
+                        }
                         continue;
                     }
-                    if (uraian && ce) {
-                        newAng.push({
-                            group: currentGroup,
-                            ce: ce,
-                            uraian: uraian,
-                            anggaran: ang,
-                            sd_permintaan: Number(row[8]) || 0,
-                            sisa: Number(row[9]) || 0,
-                            status: String(row[10] || 'No Request').trim()
-                        });
-                    }
+
+                    newAng.push({
+                        group: currentGroup,
+                        ce: ce,
+                        uraian: uraian,
+                        anggaran: ang,
+                        sd_permintaan: parseSafeNumber(row[pMap.sd_permintaan]),
+                        sisa: parseSafeNumber(row[pMap.sisa]),
+                        status: String(row[pMap.status] ?? 'No Request').trim() || 'No Request'
+                    });
                 }
                 if (newAng.length > 0) ANGGARAN_DATA = newAng;
             }

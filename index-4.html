@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1KSL Command Center — Live Excel Sync Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: { obsidian: '#090d16', panel: '#111827', card: '#161f30', accent: '#10b981' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #090d16; color: #f1f5f9; }
+        .bento-card {
+            background: linear-gradient(145deg, rgba(22, 31, 48, 0.92), rgba(15, 23, 42, 0.96));
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 18px;
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+        }
+        .chip-btn { transition: all 0.18s ease; }
+        .chip-btn.active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border-color: #34d399;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+            font-weight: 600;
+        }
+        .tab-btn.active { background-color: #10b981; color: #06281e; font-weight: 700; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Glass Bar -->
+    <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/80 px-6 py-3.5">
+        <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="relative flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-mono font-bold text-base">
+                    1KSL
+                    <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
+                        <span id="excel-status-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            Mode: Data Bawaan (Upload Excel untuk Sinkronisasi)
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Kebun Sei Silau — Sinkronisasi 2-Arah dengan File Excel Induk (.xlsx)</p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="cursor-pointer bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-sky-900/30">
+                    <span>📂 Muat File Excel (.xlsx)</span>
+                    <input type="file" id="excel-upload-input" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)">
+                </label>
+
+                <button onclick="openAddModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-900/30">
+                    <span>+ Tambah Permintaan</span>
+                </button>
+
+                <button onclick="downloadUpdatedExcel()" id="btn-download-excel" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <span>💾 Simpan Excel Baru (.xlsx)</span>
+                </button>
+
+                <!-- View Switcher Tabs -->
+                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 ml-1">
+                    <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-3 py-1.5 rounded-lg text-xs text-slate-300 transition">
+                        Ringkasan & Tren
+                    </button>
+                    <button onclick="switchTab('anggaran')" id="tab-anggaran" class="tab-btn px-3 py-1.5 rounded-lg text-xs text-slate-300 transition">
+                        Pengawasan & Permintaan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-[1680px] w-full mx-auto flex-1 p-5 flex flex-col xl:flex-row gap-5">
+
+        <!-- KONTEN UTAMA (SEBELAH KIRI) -->
+        <main class="flex-1 min-w-0 space-y-5">
+
+            <!-- KPI Bento Strip -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+                <div class="bento-card p-5">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Produksi Bulan Ini</p>
+                            <h2 id="kpi-prod-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">0 Ton</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-mono">PROD</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-prod-sd" class="font-mono font-semibold text-emerald-400">0 Ton</span>
+                    </div>
+                </div>
+
+                <div class="bento-card p-5">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Cash Cost Bulan Ini</p>
+                            <h2 id="kpi-cc-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 Jt</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-sky-500/10 text-sky-400 text-xs font-mono">COST</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-cc-sd" class="font-mono font-semibold text-sky-400">Rp 0 Jt</span>
+                    </div>
+                </div>
+
+                <div class="bento-card p-5">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Laba / Rugi Bulan Ini</p>
+                            <h2 id="kpi-lr-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 Jt</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-mono">P&L</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-lr-sd" class="font-mono font-semibold text-amber-300">Rp 0 Jt</span>
+                    </div>
+                </div>
+
+                <div class="bento-card p-5">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Sisa Anggaran Barang & Jasa</p>
+                            <h2 id="kpi-sisa-ang" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 M</h2>
+                        </div>
+                        <span id="kpi-over-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[11px] font-mono">0 Over</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Total Pagu 2026</span>
+                        <span id="kpi-pagu-tot" class="font-mono font-semibold text-slate-200">Rp 0 M</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1: OVERVIEW & TREN -->
+            <div id="view-overview" class="space-y-5">
+                <div class="grid grid-cols-1 2xl:grid-cols-12 gap-5">
+                    <div class="bento-card p-5 2xl:col-span-7">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Tren Produksi (Bar) & Cash Cost (Line)</h3>
+                                <p class="text-xs text-slate-400">Otomatis ter-update saat file Excel induk dimuat</p>
+                            </div>
+                            <span id="chart-badge-1" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400">Karet</span>
+                        </div>
+                        <div class="h-72">
+                            <canvas id="comboChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bento-card p-5 2xl:col-span-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Tren Laba / Rugi Bulanan (Juta Rp)</h3>
+                                <p class="text-xs text-slate-400">Indikator performa keuangan bulanan</p>
+                            </div>
+                            <span class="text-xs font-mono text-slate-400">Jan–Des</span>
+                        </div>
+                        <div class="h-72">
+                            <canvas id="lrChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white">Matriks Tren Bulanan 2026</h3>
+                        <span class="text-xs text-slate-400">Klik baris atau Slicer kanan untuk menyorot bulan</span>
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 uppercase font-mono">
+                                <th class="py-2.5 px-3">Bulan</th>
+                                <th class="py-2.5 px-3 text-right">Produksi (Ton)</th>
+                                <th class="py-2.5 px-3 text-right">Cash Cost (Jt)</th>
+                                <th class="py-2.5 px-3 text-right">Laba / Rugi (Jt)</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tren-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW 2: PENGAWASAN ANGGARAN & DATA PERMINTAAN -->
+            <div id="view-anggaran" class="hidden space-y-5">
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Pengawasan Anggaran Barang & Jasa (Rekalkulasi Otomatis)</h3>
+                            <p class="text-xs text-slate-400">Sisa anggaran & status dihitung ulang otomatis setiap ada permintaan baru</p>
+                        </div>
+                        <input type="text" id="search-anggaran" oninput="renderAnggaranTable(); renderPermintaanTable();" placeholder="Cari Cost Element / Uraian / No PP..."
+                            class="bg-slate-900/90 border border-slate-700 text-xs text-white rounded-xl px-3.5 py-2 w-72 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/90 text-slate-300 uppercase font-mono border-b border-slate-800">
+                                <th class="py-3 px-3">Kelompok</th>
+                                <th class="py-3 px-3">Cost Element</th>
+                                <th class="py-3 px-3">Uraian Pekerjaan</th>
+                                <th class="py-3 px-3 text-right">Anggaran (Rp)</th>
+                                <th class="py-3 px-3 text-right">Permintaan Sd. (Rp)</th>
+                                <th class="py-3 px-3 text-right">Sisa (Rp)</th>
+                                <th class="py-3 px-3 text-center">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anggaran-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Daftar Permintaan Pemakaian Anggaran (Data_Permintaan)</h3>
+                            <p class="text-xs text-slate-400">Data baru yang diinput di sini akan ikut tersimpan saat Anda klik "Simpan Excel Baru"</p>
+                        </div>
+                        <span id="permintaan-count" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">0 item</span>
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/90 text-slate-300 uppercase font-mono border-b border-slate-800">
+                                <th class="py-2.5 px-3">No. PP</th>
+                                <th class="py-2.5 px-3">Cost Element</th>
+                                <th class="py-2.5 px-3">Tanggal</th>
+                                <th class="py-2.5 px-3">Kategori</th>
+                                <th class="py-2.5 px-3">Objek Pekerjaan</th>
+                                <th class="py-2.5 px-3">PIC</th>
+                                <th class="py-2.5 px-3 text-right">Nilai (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="permintaan-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- PANEL SLICER DI SEBELAH KANAN -->
+        <aside class="w-full xl:w-80 shrink-0">
+            <div class="bento-card p-5 xl:sticky xl:top-20 space-y-6 border-t-2 border-t-emerald-500">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Slicer Control (Kanan)</h2>
+                    </div>
+                    <button onclick="resetAllSlicers()" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 underline">
+                        Reset
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Budidaya / Komoditas</label>
+                    <div class="grid grid-cols-1 gap-2" id="slicer-budidaya">
+                        <button onclick="setBudidaya('Karet')" data-val="Karet" class="chip-btn active px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Karet</span><span class="font-mono text-[10px] opacity-80">KR</span>
+                        </button>
+                        <button onclick="setBudidaya('Sawit')" data-val="Sawit" class="chip-btn px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Kelapa Sawit</span><span class="font-mono text-[10px] opacity-80">KS</span>
+                        </button>
+                        <button onclick="setBudidaya('PPK')" data-val="PPK" class="chip-btn px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Pabrik Pengolahan Karet</span><span class="font-mono text-[10px] opacity-80">PPK</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Periode Bulan (2026)</label>
+                    <div class="grid grid-cols-3 gap-2" id="slicer-bulan"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Status Anggaran</label>
+                    <div class="flex flex-wrap gap-1.5" id="slicer-status">
+                        <button onclick="setStatusFilter('ALL')" data-st="ALL" class="chip-btn active px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Semua</button>
+                        <button onclick="setStatusFilter('Over Budget')" data-st="Over Budget" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Over Budget</button>
+                        <button onclick="setStatusFilter('Process')" data-st="Process" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Process</button>
+                        <button onclick="setStatusFilter('No Request')" data-st="No Request" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">No Request</button>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Filter Aktif</div>
+                    <div class="flex justify-between"><span class="text-slate-400">Komoditas:</span><span id="summary-crop" class="font-mono font-semibold text-emerald-400">Karet</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Bulan:</span><span id="summary-month" class="font-mono font-semibold text-white">Okt 2026</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Status:</span><span id="summary-status" class="font-mono font-semibold text-sky-400">Semua</span></div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- MODAL TAMBAH DATA PERMINTAAN BARU -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bento-card max-w-lg w-full p-6 space-y-4 border border-emerald-500/40">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white">Tambah Permintaan Anggaran Baru</h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+            </div>
+            <form id="form-permintaan" onsubmit="submitNewPermintaan(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Cost Element *</label>
+                        <input type="text" id="inp-ce" required placeholder="Contoh: 90021013KS" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Kategori *</label>
+                        <select id="inp-kat" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                            <option value="TM Kelapa Sawit">TM Kelapa Sawit</option>
+                            <option value="TM Karet">TM Karet</option>
+                            <option value="Overhead">Overhead</option>
+                            <option value="Admi. Umum">Admi. Umum</option>
+                            <option value="Pabrik Karet">Pabrik Karet</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Tanggal *</label>
+                        <input type="date" id="inp-tgl" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Nomor Permintaan (PP) *</label>
+                        <input type="text" id="inp-nopp" required placeholder="Contoh: DPBB/120/2026" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">Objek Pekerjaan *</label>
+                    <input type="text" id="inp-objek" required placeholder="Uraian pekerjaan/kebutuhan..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Nilai (Rp) *</label>
+                        <input type="number" id="inp-nilai" required min="1" step="any" placeholder="Contoh: 15000000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">PIC *</label>
+                        <select id="inp-pic" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                            <option value="Teknik">Teknik</option>
+                            <option value="ATU">ATU</option>
+                            <option value="TAN">TAN</option>
+                            <option value="PPK">PPK</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-800">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-500">Simpan & Sinkronkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Simpan workbook Excel yang diupload di memori browser
+        let loadedWorkbook = null;
+        let loadedFileName = 'PROJECT ASSIGMENT PENGAWASAN-2.xlsx';
+
+        // Data awal (fallback sebelum file .xlsx dimuat)
+        let TREN_DATA = [
+            {"bulan": "Jan", "prod_sawit": 2829.66, "prod_karet": 152.089, "prod_ppk": 221.424, "cc_sawit": 3604.64, "cc_karet": 3331.81, "cc_ppk": 575.26, "lr_sawit": 4708.27, "lr_karet": 627.79},
+            {"bulan": "Feb", "prod_sawit": 2756.10, "prod_karet": 114.005, "prod_ppk": 141.513, "cc_sawit": 3927.51, "cc_karet": 3773.26, "cc_ppk": 543.72, "lr_sawit": 3975.32, "lr_karet": 74.41},
+            {"bulan": "Mar", "prod_sawit": 2799.33, "prod_karet": 58.507, "prod_ppk": 43.924, "cc_sawit": 4378.73, "cc_karet": 3671.71, "cc_ppk": 398.27, "lr_sawit": 4010.07, "lr_karet": -1042.97},
+            {"bulan": "Apr", "prod_sawit": 3311.44, "prod_karet": 65.394, "prod_ppk": 47.432, "cc_sawit": 6701.84, "cc_karet": 2748.27, "cc_ppk": 307.98, "lr_sawit": 4564.06, "lr_karet": -1559.26},
+            {"bulan": "Mei", "prod_sawit": 3437.77, "prod_karet": 81.163, "prod_ppk": 60.851, "cc_sawit": 5308.57, "cc_karet": 2820.82, "cc_ppk": 314.94, "lr_sawit": 6194.54, "lr_karet": -1109.54},
+            {"bulan": "Jun", "prod_sawit": 3929.90, "prod_karet": 111.084, "prod_ppk": 81.039, "cc_sawit": 5789.46, "cc_karet": 3469.33, "cc_ppk": 363.82, "lr_sawit": 7699.42, "lr_karet": -593.55},
+            {"bulan": "Jul", "prod_sawit": 4236.60, "prod_karet": 118.977, "prod_ppk": 88.247, "cc_sawit": 4550.11, "cc_karet": 2793.92, "cc_ppk": 343.26, "lr_sawit": 5452.37, "lr_karet": 297.33},
+            {"bulan": "Ags", "prod_sawit": 4379.98, "prod_karet": 119.827, "prod_ppk": 177.161, "cc_sawit": 4675.92, "cc_karet": 3553.42, "cc_ppk": 550.60, "lr_sawit": 13702.55, "lr_karet": 1092.35},
+            {"bulan": "Sep", "prod_sawit": 4430.56, "prod_karet": 111.487, "prod_ppk": 149.777, "cc_sawit": 7343.28, "cc_karet": 4062.79, "cc_ppk": 898.89, "lr_sawit": 14113.87, "lr_karet": 1211.10},
+            {"bulan": "Okt", "prod_sawit": 4711.89, "prod_karet": 96.737, "prod_ppk": 119.168, "cc_sawit": 4649.07, "cc_karet": 2775.29, "cc_ppk": 382.33, "lr_sawit": 11559.24, "lr_karet": -263.70},
+            {"bulan": "Nop", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0},
+            {"bulan": "Des", "prod_sawit": 0, "prod_karet": 0, "prod_ppk": 0, "cc_sawit": 0, "cc_karet": 0, "cc_ppk": 0, "lr_sawit": 0, "lr_karet": 0}
+        ];
+
+        let ANGGARAN_DATA = [
+            {"group": "Tanaman Menghasilkan Karet", "ce": "90021013KR", "uraian": "kr.Pemel. Tan. Menghasilkan", "anggaran": 1871897000, "sd_permintaan": 485486162, "sisa": 1386410838, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Karet", "ce": "90021012KR", "uraian": "kr.Panen", "anggaran": 4584322000, "sd_permintaan": 4759455314, "sisa": -175133314, "status": "Over Budget"},
+            {"group": "Tanaman Menghasilkan Karet", "ce": "90021014KR", "uraian": "kr.Pengangkutan ke Pabrik", "anggaran": 1286603000, "sd_permintaan": 1008153000, "sisa": 278450000, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021013KS", "uraian": "ks.Pemel. Tan. Menghasilkan", "anggaran": 8984705000, "sd_permintaan": 2607064433, "sisa": 6377640567, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021011KS", "uraian": "ks.Pemupukan", "anggaran": 30326451000, "sd_permintaan": 27692188146, "sisa": 2634262854, "status": "Process"},
+            {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021014KS", "uraian": "ks.Pengangkutan ke Pabrik", "anggaran": 3154770000, "sd_permintaan": 2681555000, "sisa": 473215000, "status": "Process"}
+        ];
+
+        let PERMINTAAN_DATA = [
+            {"no": 1, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-11-18", "objek": "Rehabilitasi Jalan TM Kelapa Sawit dengan Batu Pitrun dan Alat Berat Tahun 2026", "no_pp": "PPAB/35/2026", "nilai": 947569202, "pic": "Teknik", "status": "Aman"},
+            {"no": 2, "ce": "90021011KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-12-01", "objek": "Sewa Alat Spreader Untuk Menabur Pupuk di TM K.Sawit Tahun 2026", "no_pp": "PPAB/66/2026", "nilai": 141599214, "pic": "Teknik", "status": "Aman"}
+        ];
+
+        let state = { crop: 'Karet', monthIdx: 9, status: 'ALL', tab: 'overview' };
+        let comboChartInstance = null;
+        let lrChartInstance = null;
+
+        const fmtNum = (n, dec = 2) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtRp = (n) => 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+        const fmtM = (n) => 'Rp ' + (Number(n || 0) / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
+
+        // ==========================================
+        // 1. BACA FILE EXCEL INDUK (.XLSX)
+        // ==========================================
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            loadedFileName = file.name;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                loadedWorkbook = XLSX.read(data, { type: 'array', cellDates: true });
+                parseWorkbookToDashboard(loadedWorkbook);
+
+                const badge = document.getElementById('excel-status-badge');
+                badge.innerText = `Tersinkron: ${loadedFileName}`;
+                badge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        const MONTH_LABELS_12 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
+        const EXCEL_DATE_NUM_MAP = {
+            45658: 'Jan', 45689: 'Feb', 45717: 'Mar', 45748: 'Apr', 45778: 'Mei', 45809: 'Jun',
+            45839: 'Jul', 45870: 'Ags', 45901: 'Sep', 45931: 'Okt', 45962: 'Nop', 45992: 'Des',
+            46023: 'Jan', 46054: 'Feb', 46082: 'Mar', 46113: 'Apr', 46143: 'Mei', 46174: 'Jun',
+            46204: 'Jul', 46235: 'Ags', 46266: 'Sep', 46296: 'Okt', 46327: 'Nop', 46357: 'Des'
+        };
+
+        function normalizeMonthLabel(rawVal, fallbackIdx) {
+            if (rawVal instanceof Date && !isNaN(rawVal)) {
+                const m = rawVal.getUTCMonth();
+                return MONTH_LABELS_12[m] || MONTH_LABELS_12[fallbackIdx] || '';
+            }
+            if (typeof rawVal === 'number') {
+                const rounded = Math.round(rawVal);
+                if (EXCEL_DATE_NUM_MAP[rounded]) return EXCEL_DATE_NUM_MAP[rounded];
+                if (rounded >= 1 && rounded <= 12) return MONTH_LABELS_12[rounded - 1];
+                return MONTH_LABELS_12[fallbackIdx] || String(rawVal);
+            }
+            const s = String(rawVal ?? '').trim();
+            if (!s) return '';
+            const lower = s.toLowerCase();
+            const matchMap = {
+                'jan': 'Jan', 'januari': 'Jan', 'january': 'Jan',
+                'feb': 'Feb', 'februari': 'Feb', 'february': 'Feb',
+                'mar': 'Mar', 'maret': 'Mar', 'march': 'Mar',
+                'apr': 'Apr', 'april': 'Apr',
+                'mei': 'Mei', 'may': 'Mei',
+                'jun': 'Jun', 'juni': 'Jun', 'june': 'Jun',
+                'jul': 'Jul', 'juli': 'Jul', 'july': 'Jul',
+                'ags': 'Ags', 'agu': 'Ags', 'agustus': 'Ags', 'august': 'Ags',
+                'sep': 'Sep', 'sept': 'Sep', 'september': 'Sep',
+                'okt': 'Okt', 'oct': 'Okt', 'oktober': 'Okt', 'october': 'Okt',
+                'nop': 'Nop', 'nov': 'Nop', 'november': 'Nop', 'nopember': 'Nop',
+                'des': 'Des', 'dec': 'Des', 'desember': 'Des', 'december': 'Des'
+            };
+            if (matchMap[lower]) return matchMap[lower];
+            for (const [k, v] of Object.entries(matchMap)) {
+                if (lower.startsWith(k)) return v;
+            }
+            if (/^\d+(\.\d+)?$/.test(s)) {
+                const num = Math.round(Number(s));
+                if (EXCEL_DATE_NUM_MAP[num]) return EXCEL_DATE_NUM_MAP[num];
+                return MONTH_LABELS_12[fallbackIdx] || '';
+            }
+            return s;
+        }
+
+        function parseWorkbookToDashboard(wb) {
+            // A. Parse Sheet 'Tren' (mempertahankan label bulan Jan-Des & mencegah tanggal/serial Excel menjadi angka)
+            if (wb.Sheets['Tren']) {
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Tren'], { header: 1, defval: 0, cellDates: true, raw: true });
+                const newTren = [];
+                for (let r = 4; r <= 15; r++) {
+                    const idx = r - 4;
+                    const row = rows[r];
+                    if (row) {
+                        const rawMonth = row[1];
+                        const cleanMonth = normalizeMonthLabel(rawMonth, idx) || MONTH_LABELS_12[idx];
+                        const hasAnyData = [2, 3, 4, 5, 6, 7, 9, 10].some(c => Number(row[c]) !== 0);
+                        if (cleanMonth || hasAnyData) {
+                            newTren.push({
+                                bulan: cleanMonth,
+                                prod_sawit: Number(row[2]) || 0,
+                                prod_karet: Number(row[3]) || 0,
+                                prod_ppk: Number(row[4]) || 0,
+                                cc_sawit: Number(row[5]) || 0,
+                                cc_karet: Number(row[6]) || 0,
+                                cc_ppk: Number(row[7]) || 0,
+                                lr_sawit: Number(row[9]) || 0,
+                                lr_karet: Number(row[10]) || 0
+                            });
+                        }
+                    }
+                }
+                if (newTren.length > 0) TREN_DATA = newTren;
+            }
+
+            // B. Parse Sheet 'Data_Permintaan'
+            if (wb.Sheets['Data_Permintaan']) {
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Data_Permintaan'], { header: 1, defval: '' });
+                const newPerm = [];
+                for (let r = 5; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (row[1] !== '' && row[7] !== '' && !isNaN(Number(row[7]))) {
+                        let tglStr = '';
+                        if (row[4] instanceof Date && !isNaN(row[4])) {
+                            tglStr = row[4].toISOString().slice(0, 10);
+                        } else {
+                            tglStr = String(row[4] || '');
+                        }
+                        newPerm.push({
+                            no: row[1],
+                            ce: String(row[2] || '').trim(),
+                            kategori: String(row[3] || '').trim(),
+                            tanggal: tglStr,
+                            objek: String(row[5] || '').trim(),
+                            no_pp: String(row[6] || '').trim(),
+                            nilai: Number(row[7]) || 0,
+                            pic: String(row[8] || '-').trim(),
+                            status: String(row[9] || 'Aman').trim()
+                        });
+                    }
+                }
+                if (newPerm.length > 0) PERMINTAAN_DATA = newPerm;
+            }
+
+            // C. Parse Sheet 'Pengawasan'
+            if (wb.Sheets['Pengawasan']) {
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Pengawasan'], { header: 1, defval: '' });
+                const newAng = [];
+                let currentGroup = 'Umum';
+                for (let r = 5; r < rows.length; r++) {
+                    const row = rows[r];
+                    const ce = String(row[2] || '').trim();
+                    const uraian = String(row[3] || '').trim();
+                    const ang = Number(row[4]) || 0;
+                    if (uraian && !ce && ang === 0) {
+                        currentGroup = uraian;
+                        continue;
+                    }
+                    if (uraian && ce) {
+                        newAng.push({
+                            group: currentGroup,
+                            ce: ce,
+                            uraian: uraian,
+                            anggaran: ang,
+                            sd_permintaan: Number(row[8]) || 0,
+                            sisa: Number(row[9]) || 0,
+                            status: String(row[10] || 'No Request').trim()
+                        });
+                    }
+                }
+                if (newAng.length > 0) ANGGARAN_DATA = newAng;
+            }
+
+            recalculateBudgetsFromRequests();
+            buildMonthSlicer();
+            refreshAll();
+        }
+
+        // ==========================================
+        // 2. REKALKULASI ANGGARAN OTOMATIS
+        // ==========================================
+        function recalculateBudgetsFromRequests() {
+            const sumByCE = {};
+            PERMINTAAN_DATA.forEach(p => {
+                const key = String(p.ce).trim();
+                sumByCE[key] = (sumByCE[key] || 0) + Number(p.nilai || 0);
+            });
+
+            ANGGARAN_DATA.forEach(a => {
+                if (sumByCE[a.ce] !== undefined) {
+                    a.sd_permintaan = sumByCE[a.ce];
+                }
+                a.sisa = a.anggaran - a.sd_permintaan;
+                if (a.sisa < 0) a.status = 'Over Budget';
+                else if (a.sd_permintaan === 0) a.status = 'No Request';
+                else a.status = 'Process';
+            });
+        }
+
+        // ==========================================
+        // 3. TAMBAH DATA BARU & EKSPOR KEMBALI KE EXCEL
+        // ==========================================
+        function openAddModal() {
+            document.getElementById('inp-tgl').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function submitNewPermintaan(e) {
+            e.preventDefault();
+            const newItem = {
+                no: PERMINTAAN_DATA.length + 1,
+                ce: document.getElementById('inp-ce').value.trim(),
+                kategori: document.getElementById('inp-kat').value,
+                tanggal: document.getElementById('inp-tgl').value,
+                objek: document.getElementById('inp-objek').value.trim(),
+                no_pp: document.getElementById('inp-nopp').value.trim(),
+                nilai: Number(document.getElementById('inp-nilai').value),
+                pic: document.getElementById('inp-pic').value,
+                status: 'Aman'
+            };
+
+            PERMINTAAN_DATA.push(newItem);
+            recalculateBudgetsFromRequests();
+            refreshAll();
+            closeAddModal();
+            document.getElementById('form-permintaan').reset();
+            switchTab('anggaran');
+        }
+
+        function downloadUpdatedExcel() {
+            // Jika user sudah upload file induk, modifikasi langsung workbook aslinya
+            const wb = loadedWorkbook || XLSX.utils.book_new();
+
+            // Update/buat sheet Data_Permintaan dengan data terbaru
+            const headerRows = [
+                [], [], [],
+                ['', '', '', '', '', 'Permintaan Pemakaian Anggaran'],
+                ['', 'No.', 'Cost Element', 'Kategory', 'Tanggal', 'Objek Pekerjaan', 'Nomor Permintaan', 'Nilai Rp.', 'PIC', 'Status']
+            ];
+            const dataRows = PERMINTAAN_DATA.map((p, idx) => [
+                '', idx + 1, p.ce, p.kategori, p.tanggal, p.objek, p.no_pp, p.nilai, p.pic, p.status
+            ]);
+
+            if (wb.Sheets['Data_Permintaan']) {
+                // Sisipkan baris data mulai A6 pada sheet Data_Permintaan asli
+                XLSX.utils.sheet_add_aoa(wb.Sheets['Data_Permintaan'], dataRows, { origin: 'A6' });
+            } else {
+                const wsPerm = XLSX.utils.aoa_to_sheet([...headerRows, ...dataRows]);
+                XLSX.utils.book_append_sheet(wb, wsPerm, 'Data_Permintaan');
+            }
+
+            // Update sheet Pengawasan (kolom Permintaan Sd. Bulan Ini, Sisa, Keterangan)
+            if (wb.Sheets['Pengawasan']) {
+                const wsPeng = wb.Sheets['Pengawasan'];
+                const rawPeng = XLSX.utils.sheet_to_json(wsPeng, { header: 1, defval: '' });
+                for (let r = 5; r < rawPeng.length; r++) {
+                    const ceCell = String(rawPeng[r][2] || '').trim();
+                    const found = ANGGARAN_DATA.find(a => a.ce === ceCell);
+                    if (found) {
+                        XLSX.utils.sheet_add_aoa(wsPeng, [[found.sd_permintaan, found.sisa, found.status]], {
+                            origin: XLSX.utils.encode_cell({ r: r, c: 8 })
+                        });
+                    }
+                }
+            }
+
+            const outName = loadedFileName.replace(/\.xlsx$/i, '') + '_UPDATED.xlsx';
+            XLSX.writeFile(wb, outName);
+        }
+
+        // ==========================================
+        // 4. RENDER UI & GRAFIK
+        // ==========================================
+        function buildMonthSlicer() {
+            const box = document.getElementById('slicer-bulan');
+            box.innerHTML = TREN_DATA.map((d, idx) => `
+                <button onclick="setMonth(${idx})" data-m="${idx}"
+                    class="chip-btn ${idx === state.monthIdx ? 'active' : ''} py-2 px-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs font-mono text-center">
+                    ${d.bulan}
+                </button>
+            `).join('');
+        }
+
+        function setBudidaya(crop) {
+            state.crop = crop;
+            document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === crop));
+            refreshAll();
+        }
+        function setMonth(idx) {
+            state.monthIdx = idx;
+            document.querySelectorAll('#slicer-bulan .chip-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            refreshAll();
+        }
+        function setStatusFilter(st) {
+            state.status = st;
+            document.querySelectorAll('#slicer-status .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+            refreshAll();
+        }
+        function resetAllSlicers() {
+            state.crop = 'Karet'; state.monthIdx = 9; state.status = 'ALL';
+            setBudidaya('Karet'); setMonth(9); setStatusFilter('ALL');
+        }
+        function switchTab(tabName) {
+            state.tab = tabName;
+            document.getElementById('tab-overview').classList.toggle('active', tabName === 'overview');
+            document.getElementById('tab-anggaran').classList.toggle('active', tabName === 'anggaran');
+            document.getElementById('view-overview').classList.toggle('hidden', tabName !== 'overview');
+            document.getElementById('view-anggaran').classList.toggle('hidden', tabName !== 'anggaran');
+        }
+
+        function getSeriesByCrop() {
+            const key = state.crop.toLowerCase();
+            return TREN_DATA.map(r => ({
+                bulan: r.bulan,
+                prod: r[`prod_${key}`] ?? 0,
+                cc: r[`cc_${key}`] ?? 0,
+                lr: key === 'ppk' ? 0 : (r[`lr_${key}`] ?? 0)
+            }));
+        }
+
+        function refreshAll() {
+            const series = getSeriesByCrop();
+            const cur = series[state.monthIdx] || series[0];
+            const cumSlice = series.slice(0, state.monthIdx + 1);
+
+            const prodSd = cumSlice.reduce((s, x) => s + x.prod, 0);
+            const ccSd = cumSlice.reduce((s, x) => s + x.cc, 0);
+            const lrSd = cumSlice.reduce((s, x) => s + x.lr, 0);
+
+            document.getElementById('summary-crop').innerText = state.crop;
+            document.getElementById('summary-month').innerText = `${cur.bulan} 2026`;
+            document.getElementById('summary-status').innerText = state.status === 'ALL' ? 'Semua' : state.status;
+            document.getElementById('chart-badge-1').innerText = state.crop;
+
+            document.getElementById('kpi-prod-bln').innerText = `${fmtNum(cur.prod)} Ton`;
+            document.getElementById('kpi-prod-sd').innerText = `${fmtNum(prodSd)} Ton`;
+            document.getElementById('kpi-cc-bln').innerText = `Rp ${fmtNum(cur.cc)} Jt`;
+            document.getElementById('kpi-cc-sd').innerText = `Rp ${fmtNum(ccSd)} Jt`;
+
+            const lrBlnEl = document.getElementById('kpi-lr-bln');
+            lrBlnEl.innerText = `Rp ${fmtNum(cur.lr)} Jt`;
+            lrBlnEl.className = `text-2xl font-extrabold font-mono mt-1.5 ${cur.lr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('kpi-lr-sd').innerText = `Rp ${fmtNum(lrSd)} Jt`;
+
+            const totPagu = ANGGARAN_DATA.reduce((s, r) => s + r.anggaran, 0);
+            const totSisa = ANGGARAN_DATA.reduce((s, r) => s + r.sisa, 0);
+            const overCount = ANGGARAN_DATA.filter(r => r.status === 'Over Budget').length;
+            document.getElementById('kpi-sisa-ang').innerText = fmtM(totSisa);
+            document.getElementById('kpi-pagu-tot').innerText = fmtM(totPagu);
+            document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
+
+            renderTrenTable(series);
+            renderCharts(series);
+            renderAnggaranTable();
+            renderPermintaanTable();
+        }
+
+        function renderTrenTable(series) {
+            document.getElementById('tren-table-body').innerHTML = series.map((r, idx) => {
+                const isSelected = idx === state.monthIdx;
+                const lrColor = r.lr < 0 ? 'text-rose-400' : 'text-emerald-400';
+                return `
+                    <tr onclick="setMonth(${idx})" class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/15 text-white' : 'hover:bg-slate-800/40 text-slate-300'}">
+                        <td class="py-2 px-3 font-bold">${r.bulan} 2026</td>
+                        <td class="py-2 px-3 text-right">${fmtNum(r.prod)}</td>
+                        <td class="py-2 px-3 text-right">${fmtNum(r.cc)}</td>
+                        <td class="py-2 px-3 text-right font-semibold ${lrColor}">${fmtNum(r.lr)}</td>
+                        <td class="py-2 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] ${isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">
+                                ${isSelected ? 'Aktif' : (r.prod > 0 ? 'Tercatat' : 'Kosong')}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderCharts(series) {
+            const labels = series.map(x => x.bulan);
+            if (comboChartInstance) comboChartInstance.destroy();
+            comboChartInstance = new Chart(document.getElementById('comboChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: `Produksi ${state.crop} (Ton)`,
+                            data: series.map(x => x.prod),
+                            backgroundColor: labels.map((_, i) => i === state.monthIdx ? '#10b981' : 'rgba(16, 185, 129, 0.35)'),
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'Cash Cost (Juta Rp)',
+                            data: series.map(x => x.cc),
+                            borderColor: '#38bdf8',
+                            backgroundColor: '#38bdf8',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y: { position: 'left', ticks: { color: '#6ee7b7' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y1: { position: 'right', ticks: { color: '#7dd3fc' }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            if (lrChartInstance) lrChartInstance.destroy();
+            const lrVals = series.map(x => x.lr);
+            lrChartInstance = new Chart(document.getElementById('lrChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Laba / Rugi (Juta Rp)',
+                        data: lrVals,
+                        backgroundColor: lrVals.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                    }
+                }
+            });
+        }
+
+        function renderAnggaranTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+            const filtered = ANGGARAN_DATA.filter(r => {
+                const matchStatus = state.status === 'ALL' || r.status === state.status;
+                const matchText = !q || r.ce.toLowerCase().includes(q) || r.uraian.toLowerCase().includes(q) || r.group.toLowerCase().includes(q);
+                return matchStatus && matchText;
+            });
+
+            document.getElementById('anggaran-table-body').innerHTML = filtered.map(r => {
+                let badge = 'bg-slate-800 text-slate-400';
+                if (r.status === 'Over Budget') badge = 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+                if (r.status === 'Process') badge = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 text-slate-400">${r.group}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300">${r.ce}</td>
+                        <td class="py-2.5 px-3 font-medium text-white">${r.uraian}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.anggaran)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.sd_permintaan)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-semibold ${r.sisa < 0 ? 'text-rose-400' : 'text-slate-200'}">${fmtRp(r.sisa)}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] ${badge}">${r.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPermintaanTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+            const filtered = PERMINTAAN_DATA.filter(r => {
+                if (!q) return true;
+                return r.objek.toLowerCase().includes(q) || r.kategori.toLowerCase().includes(q) || r.no_pp.toLowerCase().includes(q) || r.ce.toLowerCase().includes(q);
+            });
+
+            document.getElementById('permintaan-count').innerText = `${filtered.length} item`;
+            document.getElementById('permintaan-table-body').innerHTML = filtered.slice().reverse().map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-2.5 px-3 font-mono text-sky-300">${r.no_pp}</td>
+                    <td class="py-2.5 px-3 font-mono text-emerald-300">${r.ce}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.tanggal}</td>
+                    <td class="py-2.5 px-3 text-slate-300">${r.kategori}</td>
+                    <td class="py-2.5 px-3 text-white max-w-md truncate" title="${r.objek}">${r.objek}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.pic}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
+                </tr>
+            `).join('');
+        }
+
+        buildMonthSlicer();
+        refreshAll();
+    </script>
+</body>
+</html>

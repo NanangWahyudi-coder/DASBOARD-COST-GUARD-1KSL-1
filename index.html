@@ -56,7 +56,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN BIAYA & PERMINTAAN BARAN-JASA KEBUN SEI SILAU</h1>
                         <span id="excel-status-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             Mode: Data Bawaan (Upload Excel untuk Sinkronisasi)
                         </span>
@@ -344,12 +344,14 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Status Anggaran</label>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Kategori Anggaran Barang & Jasa</label>
                     <div class="flex flex-wrap gap-1.5" id="slicer-status">
                         <button onclick="setStatusFilter('ALL')" data-st="ALL" class="chip-btn active px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Semua</button>
-                        <button onclick="setStatusFilter('Over Budget')" data-st="Over Budget" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Over Budget</button>
-                        <button onclick="setStatusFilter('Process')" data-st="Process" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Process</button>
-                        <button onclick="setStatusFilter('No Request')" data-st="No Request" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">No Request</button>
+                        <button onclick="setStatusFilter('ADMI. UMUM')" data-st="ADMI. UMUM" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">ADMI. UMUM</button>
+                        <button onclick="setStatusFilter('OVERHEAD')" data-st="OVERHEAD" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">OVERHEAD</button>
+                        <button onclick="setStatusFilter('PABRIK KARET')" data-st="PABRIK KARET" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">PABRIK KARET</button>
+                        <button onclick="setStatusFilter('TM. KARET')" data-st="TM. KARET" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">TM. KARET</button>
+                        <button onclick="setStatusFilter('TM. KELAPA SAWIT')" data-st="TM. KELAPA SAWIT" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">TM. KELAPA SAWIT</button>
                     </div>
                 </div>
 
@@ -357,7 +359,7 @@
                     <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Filter Aktif</div>
                     <div class="flex justify-between"><span class="text-slate-400">Komoditas:</span><span id="summary-crop" class="font-mono font-semibold text-emerald-400">Karet</span></div>
                     <div class="flex justify-between"><span class="text-slate-400">Bulan:</span><span id="summary-month" class="font-mono font-semibold text-white">Okt 2026</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Status:</span><span id="summary-status" class="font-mono font-semibold text-sky-400">Semua</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Kategori:</span><span id="summary-status" class="font-mono font-semibold text-sky-400">Semua</span></div>
                 </div>
             </div>
         </aside>
@@ -738,6 +740,26 @@
                         if ((gtxt.includes('laba') || gtxt.includes('rugi')) && lrStart === -1) lrStart = c;
                     }
 
+                    const classifyCropLabel = (txt) => {
+                        const t = String(txt || '').trim().toLowerCase();
+                        if (!t) return null;
+                        if (t === 'sawit' || t.includes('kelapa sawit') || t === 'ks' || t.includes('palm')) return 'sawit';
+                        if (t === 'karet' || t.includes('karet') || t === 'kr' || t.includes('rubber')) return 'karet';
+                        if (t === 'ppk' || t.includes('pabrik pengolahan karet') || t.includes('pengolahan karet')) return 'ppk';
+                        return null;
+                    };
+
+                    const detectGroupByCol = (c) => {
+                        for (let gr = 0; gr <= subRowIdx; gr++) {
+                            const gtxt = String((rows[gr] || [])[c] || '').toLowerCase();
+                            if (gtxt.includes('cash') && gtxt.includes('cost')) return 'cc';
+                            if (gtxt.includes('cash cost')) return 'cc';
+                            if (gtxt.includes('laba') || gtxt.includes('rugi') || gtxt.includes('p&l')) return 'lr';
+                            if (gtxt.includes('produksi') || gtxt.includes('prod')) return 'prod';
+                        }
+                        return null;
+                    };
+
                     if (ccStart !== -1 || lrStart !== -1) {
                         const bounds = [
                             { name: 'prod', start: 2, end: ccStart !== -1 ? ccStart : (lrStart !== -1 ? lrStart : subRow.length) },
@@ -746,28 +768,30 @@
                         ];
                         bounds.forEach(b => {
                             for (let c = b.start; c < b.end; c++) {
-                                const lbl = String(subRow[c] || '').trim().toLowerCase();
-                                if (b.name === 'prod') {
-                                    if (lbl === 'sawit') colMap.prod_sawit = c;
-                                    else if (lbl === 'karet') colMap.prod_karet = c;
-                                    else if (lbl === 'ppk') colMap.prod_ppk = c;
-                                } else if (b.name === 'cc') {
-                                    if (lbl === 'sawit') colMap.cc_sawit = c;
-                                    else if (lbl === 'karet') colMap.cc_karet = c;
-                                    else if (lbl === 'ppk') colMap.cc_ppk = c;
-                                } else if (b.name === 'lr') {
-                                    if (lbl === 'sawit') colMap.lr_sawit = c;
-                                    else if (lbl === 'karet') colMap.lr_karet = c;
+                                const cropKey = classifyCropLabel(subRow[c]) || classifyCropLabel((rows[groupRowIdx] || [])[c]);
+                                const grpName = detectGroupByCol(c) || b.name;
+                                if (!cropKey) continue;
+                                if (grpName === 'prod') {
+                                    if (cropKey === 'sawit') colMap.prod_sawit = c;
+                                    else if (cropKey === 'karet') colMap.prod_karet = c;
+                                    else if (cropKey === 'ppk') colMap.prod_ppk = c;
+                                } else if (grpName === 'cc') {
+                                    if (cropKey === 'sawit') colMap.cc_sawit = c;
+                                    else if (cropKey === 'karet') colMap.cc_karet = c;
+                                    else if (cropKey === 'ppk') colMap.cc_ppk = c;
+                                } else if (grpName === 'lr') {
+                                    if (cropKey === 'sawit') colMap.lr_sawit = c;
+                                    else if (cropKey === 'karet') colMap.lr_karet = c;
                                 }
                             }
                         });
                     } else {
                         let sawitIdx = [], karetIdx = [], ppkIdx = [];
                         for (let c = 2; c < subRow.length; c++) {
-                            const lbl = String(subRow[c] || '').trim().toLowerCase();
-                            if (lbl === 'sawit') sawitIdx.push(c);
-                            else if (lbl === 'karet') karetIdx.push(c);
-                            else if (lbl === 'ppk') ppkIdx.push(c);
+                            const cropKey = classifyCropLabel(subRow[c]) || classifyCropLabel((rows[groupRowIdx] || [])[c]);
+                            if (cropKey === 'sawit') sawitIdx.push(c);
+                            else if (cropKey === 'karet') karetIdx.push(c);
+                            else if (cropKey === 'ppk') ppkIdx.push(c);
                         }
                         if (sawitIdx.length >= 1) colMap.prod_sawit = sawitIdx[0];
                         if (sawitIdx.length >= 2) colMap.cc_sawit = sawitIdx[1];
@@ -1204,12 +1228,17 @@
 
         function getSeriesByCrop() {
             const key = state.crop.toLowerCase();
-            return TREN_DATA.map(r => ({
-                bulan: r.bulan,
-                prod: r[`prod_${key}`] ?? 0,
-                cc: r[`cc_${key}`] ?? 0,
-                lr: key === 'ppk' ? 0 : (r[`lr_${key}`] ?? 0)
-            }));
+            return TREN_DATA.map(r => {
+                const prodVal = parseSafeNumber(r[`prod_${key}`]);
+                const ccVal = parseSafeNumber(r[`cc_${key}`]);
+                const lrVal = key === 'ppk' ? 0 : parseSafeNumber(r[`lr_${key}`]);
+                return {
+                    bulan: r.bulan,
+                    prod: prodVal,
+                    cc: ccVal,
+                    lr: lrVal
+                };
+            });
         }
 
         function refreshAll() {
@@ -1236,9 +1265,10 @@
             lrBlnEl.className = `text-2xl font-extrabold font-mono mt-1.5 ${cur.lr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
             document.getElementById('kpi-lr-sd').innerText = `Rp ${fmtNum(lrSd)} Jt`;
 
-            const totPagu = ANGGARAN_DATA.reduce((s, r) => s + r.anggaran, 0);
-            const totSisa = ANGGARAN_DATA.reduce((s, r) => s + r.sisa, 0);
-            const overCount = ANGGARAN_DATA.filter(r => r.status === 'Over Budget').length;
+            const angFilteredForKpi = ANGGARAN_DATA.filter(r => state.status === 'ALL' || classifyAnggaranCategory(r) === state.status);
+            const totPagu = angFilteredForKpi.reduce((s, r) => s + r.anggaran, 0);
+            const totSisa = angFilteredForKpi.reduce((s, r) => s + r.sisa, 0);
+            const overCount = angFilteredForKpi.filter(r => r.status === 'Over Budget').length;
             document.getElementById('kpi-sisa-ang').innerText = fmtM(totSisa);
             document.getElementById('kpi-pagu-tot').innerText = fmtM(totPagu);
             document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
@@ -1335,11 +1365,42 @@
             });
         }
 
+
+        const KATEGORI_ANGGARAN_LIST = [
+            'ADMI. UMUM',
+            'OVERHEAD',
+            'PABRIK KARET',
+            'TM. KARET',
+            'TM. KELAPA SAWIT'
+        ];
+
+        function classifyAnggaranCategory(item) {
+            const rawCat = String((item && (item.kategori || item.group || item.uraian || item.ce)) || '').toUpperCase();
+            const ceCode = String((item && item.ce) || '').toUpperCase();
+            if (rawCat.includes('ADMI') || rawCat.includes('UMUM') || ceCode.endsWith('AU') || ceCode.includes('ADM')) {
+                return 'ADMI. UMUM';
+            }
+            if (rawCat.includes('OVERHEAD') || rawCat.includes('OVH') || ceCode.endsWith('OH') || ceCode.includes('OVH')) {
+                return 'OVERHEAD';
+            }
+            if (rawCat.includes('PABRIK') || rawCat.includes('PPK') || ceCode.endsWith('PPK') || ceCode.includes('PBK')) {
+                return 'PABRIK KARET';
+            }
+            if (rawCat.includes('KELAPA SAWIT') || rawCat.includes('SAWIT') || rawCat.includes('KS.') || ceCode.endsWith('KS')) {
+                return 'TM. KELAPA SAWIT';
+            }
+            if (rawCat.includes('KARET') || rawCat.includes('KR.') || ceCode.endsWith('KR')) {
+                return 'TM. KARET';
+            }
+            return 'TM. KELAPA SAWIT';
+        }
+
         function renderAnggaranTable() {
             const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
             const filtered = ANGGARAN_DATA.filter(r => {
-                const matchStatus = state.status === 'ALL' || r.status === state.status;
-                const matchText = !q || r.ce.toLowerCase().includes(q) || r.uraian.toLowerCase().includes(q) || r.group.toLowerCase().includes(q);
+                const cat = classifyAnggaranCategory(r);
+                const matchStatus = state.status === 'ALL' || cat === state.status;
+                const matchText = !q || r.ce.toLowerCase().includes(q) || r.uraian.toLowerCase().includes(q) || r.group.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
                 return matchStatus && matchText;
             });
 
@@ -1365,8 +1426,11 @@
         function renderPermintaanTable() {
             const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
             const filtered = PERMINTAAN_DATA.filter(r => {
+                const cat = classifyAnggaranCategory(r);
+                const matchCat = state.status === 'ALL' || cat === state.status;
+                if (!matchCat) return false;
                 if (!q) return true;
-                return r.objek.toLowerCase().includes(q) || r.kategori.toLowerCase().includes(q) || r.no_pp.toLowerCase().includes(q) || r.ce.toLowerCase().includes(q);
+                return r.objek.toLowerCase().includes(q) || r.kategori.toLowerCase().includes(q) || r.no_pp.toLowerCase().includes(q) || r.ce.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
             });
 
             document.getElementById('permintaan-count').innerText = `${filtered.length} item`;

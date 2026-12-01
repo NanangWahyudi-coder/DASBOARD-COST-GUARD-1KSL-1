@@ -56,7 +56,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN BIAYA & PERMINTAAN BARANG-JASA KEBUN SEI SILAU</h1>
                         <span id="excel-status-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             Mode: Data Bawaan (Upload Excel untuk Sinkronisasi)
                         </span>
@@ -194,7 +194,7 @@
                     <div class="bento-card p-5 overflow-x-auto">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <div>
-                                <h3 class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Kebun Sd.(Rp.000)</h3>
+                                <h3 id="title-biaya-kebun" class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Kebun Sd.(Rp.000)</h3>
                                 <p class="text-[11px] text-slate-400">Perbandingan Sd. Realisasi, RKAP, Selisih & Status Over</p>
                             </div>
                             <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">RP.000</span>
@@ -216,7 +216,7 @@
                     <div class="bento-card p-5 overflow-x-auto">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <div>
-                                <h3 class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Pabrik Sd.(Rp.000)</h3>
+                                <h3 id="title-biaya-pabrik" class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Pabrik Sd.(Rp.000)</h3>
                                 <p class="text-[11px] text-slate-400">Perbandingan Sd. Realisasi, RKAP, Selisih & Status Over</p>
                             </div>
                             <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">RP.000</span>
@@ -1339,7 +1339,39 @@
         }
 
 
+
+        function getSdBulanFactor() {
+            const series = getSeriesByCrop();
+            const curIdx = Math.max(0, Math.min(state.monthIdx, series.length - 1));
+            const cumSelected = series.slice(0, curIdx + 1).reduce((s, x) => s + Math.abs(x.cc || 0), 0);
+            const totalAll = series.reduce((s, x) => s + Math.abs(x.cc || 0), 0);
+            if (totalAll > 0) {
+                return cumSelected / totalAll;
+            }
+            return (curIdx + 1) / 12;
+        }
+
+        function getScaledBiayaList(baseList) {
+            const factor = getSdBulanFactor();
+            return baseList.map(item => {
+                const realScaled = item.realisasi * factor;
+                const rkapScaled = item.rkap * factor;
+                const selScaled = realScaled - rkapScaled;
+                const isOver = selScaled > 0;
+                return {
+                    ...item,
+                    realisasi: realScaled,
+                    rkap: rkapScaled,
+                    selisih: selScaled,
+                    status: isOver ? 'Over' : ''
+                };
+            });
+        }
+
         function renderBiayaOperasionalTables() {
+            const kebunScaled = getScaledBiayaList(BIAYA_KEBUN_DATA);
+            const pabrikScaled = getScaledBiayaList(BIAYA_PABRIK_DATA);
+
             const buildRows = (list) => list.map(r => {
                 const isOver = String(r.status || '').toLowerCase().includes('over') || Number(r.selisih) > 0;
                 const rowClass = r.isTotal
@@ -1365,8 +1397,14 @@
 
             const kebunEl = document.getElementById('biaya-kebun-body');
             const pabrikEl = document.getElementById('biaya-pabrik-body');
-            if (kebunEl) kebunEl.innerHTML = buildRows(BIAYA_KEBUN_DATA);
-            if (pabrikEl) pabrikEl.innerHTML = buildRows(BIAYA_PABRIK_DATA);
+            if (kebunEl) kebunEl.innerHTML = buildRows(kebunScaled);
+            if (pabrikEl) pabrikEl.innerHTML = buildRows(pabrikScaled);
+            const curBulanLbl = (TREN_DATA[state.monthIdx] && TREN_DATA[state.monthIdx].bulan) || 'Okt';
+            const kTitle = document.getElementById('title-biaya-kebun');
+            const pTitle = document.getElementById('title-biaya-pabrik');
+            if (kTitle) kTitle.innerText = `Realisasi Biaya Operasional Kebun Sd. ${curBulanLbl} (Rp.000)`;
+            if (pTitle) pTitle.innerText = `Realisasi Biaya Operasional Pabrik Sd. ${curBulanLbl} (Rp.000)`;
+
         }
 
         buildMonthSlicer();

@@ -188,6 +188,54 @@
                     </div>
                 </div>
 
+
+                <!-- REALISASI BIAYA OPERASIONAL KEBUN & PABRIK SD. (RP.000) -->
+                <div class="grid grid-cols-1 2xl:grid-cols-2 gap-5">
+                    <div class="bento-card p-5 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Kebun Sd.(Rp.000)</h3>
+                                <p class="text-[11px] text-slate-400">Perbandingan Sd. Realisasi, RKAP, Selisih & Status Over</p>
+                            </div>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">RP.000</span>
+                        </div>
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-sky-900/70 text-sky-100 font-semibold border-b border-sky-700/60">
+                                    <th class="py-2 px-2.5">Kategori Biaya</th>
+                                    <th class="py-2 px-2.5 text-right">Sd. Realisasi</th>
+                                    <th class="py-2 px-2.5 text-right">RKAP</th>
+                                    <th class="py-2 px-2.5 text-right">Selisih</th>
+                                    <th class="py-2 px-2.5 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="biaya-kebun-body" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="bento-card p-5 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-sky-300">Realisasi Biaya Operasional Pabrik Sd.(Rp.000)</h3>
+                                <p class="text-[11px] text-slate-400">Perbandingan Sd. Realisasi, RKAP, Selisih & Status Over</p>
+                            </div>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">RP.000</span>
+                        </div>
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-sky-900/70 text-sky-100 font-semibold border-b border-sky-700/60">
+                                    <th class="py-2 px-2.5">Kategori Biaya</th>
+                                    <th class="py-2 px-2.5 text-right">Sd. Realisasi</th>
+                                    <th class="py-2 px-2.5 text-right">RKAP</th>
+                                    <th class="py-2 px-2.5 text-right">Selisih</th>
+                                    <th class="py-2 px-2.5 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="biaya-pabrik-body" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="bento-card p-5 overflow-x-auto">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-sm font-bold text-white">Matriks Tren Bulanan 2026</h3>
@@ -407,6 +455,33 @@
             {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021014KS", "uraian": "ks.Pengangkutan ke Pabrik", "anggaran": 3154770000, "sd_permintaan": 2681555000, "sisa": 473215000, "status": "Process"}
         ];
 
+        let BIAYA_KEBUN_DATA = [
+            {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+            {"kategori": "Pemel. Tanaman", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+            {"kategori": "Pemupukan", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+            {"kategori": "Panen", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+            {"kategori": "Pengangkutan ke Pabrik", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+            {"kategori": "Biaya Overhead", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+            {"kategori": "Pengolahan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+            {"kategori": "Total Cash Cost", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": true},
+            {"kategori": "Penyusutan", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+            {"kategori": "Biaya Adm. Umum", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+        ];
+
+        let BIAYA_PABRIK_DATA = [
+            {"kategori": "Gaji, Tunj. Karpim", "realisasi": 1587048, "rkap": 1751174, "selisih": -164126, "status": "", "isTotal": false},
+            {"kategori": "Gaji, Tunj. Karpel", "realisasi": 7164163, "rkap": 8176387, "selisih": -1012224, "status": "", "isTotal": false},
+            {"kategori": "Bahan Baku Kimia dan Pelengkap", "realisasi": 7576837, "rkap": 19610320, "selisih": -12033483, "status": "", "isTotal": false},
+            {"kategori": "Biaya Pengangkutan", "realisasi": 13619043, "rkap": 15486712, "selisih": -1867669, "status": "", "isTotal": false},
+            {"kategori": "Bahan Bakar dan Pelumas", "realisasi": 3237158, "rkap": 4269768, "selisih": -1032610, "status": "", "isTotal": false},
+            {"kategori": "Biaya Penerangan dan Air", "realisasi": 12647715, "rkap": 11932483, "selisih": 715232, "status": "Over", "isTotal": false},
+            {"kategori": "Biaya Pemeliharaan", "realisasi": 5097170, "rkap": 4845621, "selisih": 251549, "status": "Over", "isTotal": false},
+            {"kategori": "Biaya Pengepakan", "realisasi": 50929134, "rkap": 66072465, "selisih": -15143331, "status": "", "isTotal": false},
+            {"kategori": "Beban Assuransi Pahrik", "realisasi": 8206989, "rkap": 7812619, "selisih": 394370, "status": "Over", "isTotal": false},
+            {"kategori": "Total Cost", "realisasi": 110065256, "rkap": 139957549, "selisih": -29892293, "status": "", "isTotal": true},
+            {"kategori": "Biaya Penyusutan", "realisasi": 2603246, "rkap": 2711854, "selisih": -108608, "status": "", "isTotal": false}
+        ];
+
         let PERMINTAAN_DATA = [
             {"no": 1, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-11-18", "objek": "Rehabilitasi Jalan TM Kelapa Sawit dengan Batu Pitrun dan Alat Berat Tahun 2026", "no_pp": "PPAB/35/2026", "nilai": 947569202, "pic": "Teknik", "status": "Aman"},
             {"no": 2, "ce": "90021011KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-12-01", "objek": "Sewa Alat Spreader Untuk Menabur Pupuk di TM K.Sawit Tahun 2026", "no_pp": "PPAB/66/2026", "nilai": 141599214, "pic": "Teknik", "status": "Aman"}
@@ -417,6 +492,12 @@
         let lrChartInstance = null;
 
         const fmtNum = (n, dec = 2) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtRibuan = (n) => Math.round(Number(n || 0)).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+        const fmtSelisih = (n) => {
+            const val = Math.round(Number(n || 0));
+            const absStr = Math.abs(val).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+            return val < 0 ? `(${absStr})` : absStr;
+        };
         const fmtRp = (n) => 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
         const fmtM = (n) => 'Rp ' + (Number(n || 0) / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
 
@@ -837,6 +918,79 @@
                 if (newAng.length > 0) ANGGARAN_DATA = newAng;
             }
 
+
+            // D. Parse Blok Realisasi Biaya Operasional Kebun & Pabrik Sd.(Rp.000) jika tersedia pada sheet
+            const wsDash = findSheetByName(wb, ['Dashboard_1KSL', 'Dashboard', 'Biaya']);
+            if (wsDash) {
+                const drows = XLSX.utils.sheet_to_json(wsDash, { header: 1, defval: '', raw: true });
+                const kebunRows = [];
+                const pabrikRows = [];
+                let modeBiaya = null; // 'kebun' | 'pabrik' | null
+
+                for (let r = 0; r < drows.length; r++) {
+                    const row = drows[r] || [];
+                    const rowStr = row.map(v => String(v || '').trim()).join(' | ');
+                    if (/realisasi biaya operasional kebun/i.test(rowStr)) {
+                        modeBiaya = 'kebun';
+                        continue;
+                    }
+                    if (/realisasi biaya operasional pabrik/i.test(rowStr)) {
+                        modeBiaya = 'pabrik';
+                        continue;
+                    }
+                    if (/pengawasan anggaran barang dan jasa/i.test(rowStr)) {
+                        modeBiaya = null;
+                        continue;
+                    }
+                    if (!modeBiaya) continue;
+
+                    // Cari kolom kategori biaya & angka pada baris tersebut
+                    let kat = '';
+                    let numCols = [];
+                    let stVal = '';
+                    for (let c = 0; c < row.length; c++) {
+                        const rawC = row[c];
+                        const sC = String(rawC ?? '').trim();
+                        if (!sC) continue;
+                        if (/^kategori\s*biaya$/i.test(sC) || /^sd\.\s*realisasi$/i.test(sC) || /^rkap$/i.test(sC) || /^selisih$/i.test(sC) || /^status$/i.test(sC)) {
+                            kat = '';
+                            break;
+                        }
+                        if (/^(over|aman|process|no request)$/i.test(sC)) {
+                            stVal = /over/i.test(sC) ? 'Over' : sC;
+                        } else if (typeof rawC === 'number' || /^[-(]?\d[\d.,)]*$/.test(sC)) {
+                            numCols.push(parseSafeNumber(rawC));
+                        } else if (!kat && sC.length > 1) {
+                            kat = sC;
+                        }
+                    }
+
+                    if (kat && numCols.length >= 2) {
+                        const realVal = numCols[0];
+                        const rkapVal = numCols[1];
+                        const selVal = numCols.length >= 3 ? numCols[2] : (realVal - rkapVal);
+                        const isTot = /^total\s*(cash\s*)?cost$/i.test(kat);
+                        const computedStatus = stVal || (selVal > 0 ? 'Over' : '');
+                        const item = {
+                            kategori: kat,
+                            realisasi: realVal,
+                            rkap: rkapVal,
+                            selisih: selVal,
+                            status: computedStatus,
+                            isTotal: isTot
+                        };
+                        if (modeBiaya === 'kebun') kebunRows.push(item);
+                        else pabrikRows.push(item);
+                    }
+                }
+
+                // Gunakan hasil parse jika datanya bukan nol semua
+                const kebunHasData = kebunRows.some(x => Math.abs(x.realisasi) > 0 || Math.abs(x.rkap) > 0);
+                const pabrikHasData = pabrikRows.some(x => Math.abs(x.realisasi) > 0 || Math.abs(x.rkap) > 0);
+                if (kebunHasData) BIAYA_KEBUN_DATA = kebunRows;
+                if (pabrikHasData) BIAYA_PABRIK_DATA = pabrikRows;
+            }
+
             recalculateBudgetsFromRequests();
 
             // Jika bulan aktif saat ini bernilai 0 pada semua komoditas, pilih bulan terakhir yang ada datanya
@@ -1044,6 +1198,7 @@
             document.getElementById('kpi-pagu-tot').innerText = fmtM(totPagu);
             document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
 
+            renderBiayaOperasionalTables();
             renderTrenTable(series);
             renderCharts(series);
             renderAnggaranTable();
@@ -1181,6 +1336,37 @@
                     <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
                 </tr>
             `).join('');
+        }
+
+
+        function renderBiayaOperasionalTables() {
+            const buildRows = (list) => list.map(r => {
+                const isOver = String(r.status || '').toLowerCase().includes('over') || Number(r.selisih) > 0;
+                const rowClass = r.isTotal
+                    ? 'bg-sky-900/60 text-white font-extrabold border-y border-sky-500/50'
+                    : (isOver ? 'bg-rose-950/35 hover:bg-rose-900/30 text-slate-100' : 'hover:bg-slate-800/40 text-slate-200');
+                const selClass = isOver
+                    ? 'bg-rose-500/20 text-rose-200 font-bold'
+                    : 'text-slate-200';
+                const statusBadge = isOver
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 text-[10px] font-bold">▲ Over</span>`
+                    : `<span class="text-slate-600 text-[10px]">—</span>`;
+
+                return `
+                    <tr class="${rowClass} transition">
+                        <td class="py-1.5 px-2.5 font-sans ${r.isTotal ? 'font-bold text-sky-200' : 'font-medium'}">${r.kategori}</td>
+                        <td class="py-1.5 px-2.5 text-right">${fmtRibuan(r.realisasi)}</td>
+                        <td class="py-1.5 px-2.5 text-right">${fmtRibuan(r.rkap)}</td>
+                        <td class="py-1.5 px-2.5 text-right ${selClass}">${fmtSelisih(r.selisih)}</td>
+                        <td class="py-1.5 px-2.5 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const kebunEl = document.getElementById('biaya-kebun-body');
+            const pabrikEl = document.getElementById('biaya-pabrik-body');
+            if (kebunEl) kebunEl.innerHTML = buildRows(BIAYA_KEBUN_DATA);
+            if (pabrikEl) pabrikEl.innerHTML = buildRows(BIAYA_PABRIK_DATA);
         }
 
         buildMonthSlicer();

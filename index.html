@@ -237,21 +237,25 @@
                 </div>
 
                 <div class="bento-card p-5 overflow-x-auto">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-sm font-bold text-white">Matriks Tren Bulanan 2026</h3>
-                        <span class="text-xs text-slate-400">Klik baris atau Slicer kanan untuk menyorot bulan</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Kategori Anggaran Barang & Jasa</h3>
+                            <p class="text-[11px] text-slate-400">Rekap pagu anggaran, permintaan sd. bulan, sisa & jumlah permintaan per kategori (klik baris untuk memfilter)</p>
+                        </div>
+                        <span id="overview-kat-summary" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300">5 Kategori</span>
                     </div>
                     <table class="w-full text-xs text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-800 text-slate-400 uppercase font-mono">
-                                <th class="py-2.5 px-3">Bulan</th>
-                                <th class="py-2.5 px-3 text-right">Produksi (Ton)</th>
-                                <th class="py-2.5 px-3 text-right">Cash Cost (Jt)</th>
-                                <th class="py-2.5 px-3 text-right">Laba / Rugi (Jt)</th>
+                                <th class="py-2.5 px-3">Kategori Anggaran</th>
+                                <th class="py-2.5 px-3 text-center">Pos / PP</th>
+                                <th class="py-2.5 px-3 text-right">Anggaran (Rp)</th>
+                                <th class="py-2.5 px-3 text-right">Permintaan Sd. (Rp)</th>
+                                <th class="py-2.5 px-3 text-right">Sisa (Rp)</th>
                                 <th class="py-2.5 px-3 text-center">Status</th>
                             </tr>
                         </thead>
-                        <tbody id="tren-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+                        <tbody id="kategori-anggaran-overview-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
                     </table>
                 </div>
             </div>
@@ -1284,30 +1288,83 @@
             document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
 
             renderBiayaOperasionalTables();
-            renderTrenTable(series);
+            renderKategoriAnggaranOverview();
             renderCharts(series);
             renderAnggaranTable();
             renderPermintaanTable();
         }
 
-        function renderTrenTable(series) {
-            document.getElementById('tren-table-body').innerHTML = series.map((r, idx) => {
-                const isSelected = idx === state.monthIdx;
-                const lrColor = r.lr < 0 ? 'text-rose-400' : 'text-emerald-400';
+        function renderKategoriAnggaranOverview() {
+            const tbody = document.getElementById('kategori-anggaran-overview-body');
+            if (!tbody) return;
+
+            const rows = KATEGORI_ANGGARAN_LIST.map(catName => {
+                const angItems = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === catName);
+                const permItems = PERMINTAAN_DATA.filter(p => resolvePermintaanByPengawasan(p).cat === catName);
+
+                const totalAng = angItems.reduce((s, a) => s + Number(a.anggaran || 0), 0);
+                const totalPermFromAng = angItems.reduce((s, a) => s + Number(a.sd_permintaan || 0), 0);
+                const totalPermFromList = permItems.reduce((s, p) => s + Number(p.nilai || 0), 0);
+                const totalPerm = totalPermFromAng > 0 ? totalPermFromAng : totalPermFromList;
+                const totalSisa = totalAng - totalPerm;
+                const overCnt = angItems.filter(a => Number(a.sisa || 0) < 0 || a.status === 'Over Budget').length;
+
+                let statusLabel = 'No Request';
+                let badgeClass = 'bg-slate-800 text-slate-400';
+                if (overCnt > 0 || totalSisa < 0) {
+                    statusLabel = overCnt > 0 ? `${overCnt} Over` : 'Over Budget';
+                    badgeClass = 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+                } else if (totalPerm > 0 || permItems.length > 0) {
+                    statusLabel = 'Process';
+                    badgeClass = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                }
+
+                const isSelected = state.status === catName;
+                const safeCatArg = catName.replace(/'/g, "\\'");
+
                 return `
-                    <tr onclick="setMonth(${idx})" class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/15 text-white' : 'hover:bg-slate-800/40 text-slate-300'}">
-                        <td class="py-2 px-3 font-bold">${r.bulan} 2026</td>
-                        <td class="py-2 px-3 text-right">${fmtNum(r.prod)}</td>
-                        <td class="py-2 px-3 text-right">${fmtNum(r.cc)}</td>
-                        <td class="py-2 px-3 text-right font-semibold ${lrColor}">${fmtNum(r.lr)}</td>
-                        <td class="py-2 px-3 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] ${isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">
-                                ${isSelected ? 'Aktif' : (r.prod > 0 ? 'Tercatat' : 'Kosong')}
-                            </span>
+                    <tr onclick="setStatusFilter('${safeCatArg}')" class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/15 text-white' : 'hover:bg-slate-800/40 text-slate-200'}">
+                        <td class="py-2.5 px-3 font-sans font-semibold ${isSelected ? 'text-emerald-300' : 'text-white'}">${catName}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-300">${angItems.length} pos • ${permItems.length} PP</td>
+                        <td class="py-2.5 px-3 text-right">${fmtRp(totalAng)}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-300">${fmtRp(totalPerm)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${totalSisa < 0 ? 'text-rose-400' : 'text-emerald-300'}">${fmtRp(totalSisa)}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] ${badgeClass}">${statusLabel}</span>
                         </td>
                     </tr>
                 `;
-            }).join('');
+            });
+
+            const grandAng = KATEGORI_ANGGARAN_LIST.reduce((s, c) => {
+                return s + ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === c).reduce((x, a) => x + Number(a.anggaran || 0), 0);
+            }, 0);
+            const grandPerm = KATEGORI_ANGGARAN_LIST.reduce((s, c) => {
+                const angItems = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === c);
+                const permItems = PERMINTAAN_DATA.filter(p => resolvePermintaanByPengawasan(p).cat === c);
+                const pAng = angItems.reduce((x, a) => x + Number(a.sd_permintaan || 0), 0);
+                const pList = permItems.reduce((x, p) => x + Number(p.nilai || 0), 0);
+                return s + (pAng > 0 ? pAng : pList);
+            }, 0);
+            const grandSisa = grandAng - grandPerm;
+
+            rows.push(`
+                <tr class="bg-sky-950/60 text-white font-extrabold border-t border-sky-700/60">
+                    <td class="py-2.5 px-3 font-sans text-sky-200">Total Kategori Anggaran</td>
+                    <td class="py-2.5 px-3 text-center text-sky-200">${ANGGARAN_DATA.length} pos • ${PERMINTAAN_DATA.length} PP</td>
+                    <td class="py-2.5 px-3 text-right">${fmtRp(grandAng)}</td>
+                    <td class="py-2.5 px-3 text-right text-sky-200">${fmtRp(grandPerm)}</td>
+                    <td class="py-2.5 px-3 text-right ${grandSisa < 0 ? 'text-rose-300' : 'text-emerald-300'}">${fmtRp(grandSisa)}</td>
+                    <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/20 text-sky-200 border border-sky-400/30">Rekap</span></td>
+                </tr>
+            `);
+
+            tbody.innerHTML = rows.join('');
+
+            const sumEl = document.getElementById('overview-kat-summary');
+            if (sumEl) {
+                sumEl.innerText = `${KATEGORI_ANGGARAN_LIST.length} Kategori • Total: ${fmtRp(grandAng)}`;
+            }
         }
 
         function renderCharts(series) {

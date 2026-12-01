@@ -490,33 +490,77 @@
         }
 
         function parseWorkbookToDashboard(wb) {
-            // A. Parse Sheet 'Tren' (mempertahankan label bulan Jan-Des & mencegah tanggal/serial Excel menjadi angka)
+            // A. Parse Sheet 'Tren' secara ketat hanya untuk 12 baris bulan (Jan-Des) & deteksi kolom Sawit/Karet/PPK
             if (wb.Sheets['Tren']) {
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Tren'], { header: 1, defval: 0, cellDates: true, raw: true });
-                const newTren = [];
-                for (let r = 4; r <= 15; r++) {
-                    const idx = r - 4;
-                    const row = rows[r];
-                    if (row) {
-                        const rawMonth = row[1];
-                        const cleanMonth = normalizeMonthLabel(rawMonth, idx) || MONTH_LABELS_12[idx];
-                        const hasAnyData = [2, 3, 4, 5, 6, 7, 9, 10].some(c => Number(row[c]) !== 0);
-                        if (cleanMonth || hasAnyData) {
-                            newTren.push({
-                                bulan: cleanMonth,
-                                prod_sawit: Number(row[2]) || 0,
-                                prod_karet: Number(row[3]) || 0,
-                                prod_ppk: Number(row[4]) || 0,
-                                cc_sawit: Number(row[5]) || 0,
-                                cc_karet: Number(row[6]) || 0,
-                                cc_ppk: Number(row[7]) || 0,
-                                lr_sawit: Number(row[9]) || 0,
-                                lr_karet: Number(row[10]) || 0
-                            });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets['Tren'], { header: 1, defval: null, cellDates: true, raw: true });
+                // Deteksi posisi kolom dari baris header (biasanya row index 3 = Row 4 di Excel)
+                let colMap = {
+                    prod_sawit: 2, prod_karet: 3, prod_ppk: 4,
+                    cc_sawit: 5, cc_karet: 6, cc_ppk: 7,
+                    lr_sawit: 9, lr_karet: 10
+                };
+                for (let hr = 0; hr < Math.min(8, rows.length); hr++) {
+                    const hrow = rows[hr] || [];
+                    const hasSub = hrow.some(v => String(v || '').trim().toLowerCase() === 'sawit') &&
+                                   hrow.some(v => String(v || '').trim().toLowerCase() === 'karet');
+                    if (hasSub) {
+                        let section = 'prod';
+                        let sawitIdx = [], karetIdx = [], ppkIdx = [];
+                        for (let c = 2; c < hrow.length; c++) {
+                            const lbl = String(hrow[c] || '').trim().toLowerCase();
+                            if (lbl === 'sawit') sawitIdx.push(c);
+                            else if (lbl === 'karet') karetIdx.push(c);
+                            else if (lbl === 'ppk') ppkIdx.push(c);
                         }
+                        if (sawitIdx.length >= 2) colMap.prod_sawit = sawitIdx[0];
+                        if (sawitIdx.length >= 3) colMap.cc_sawit = sawitIdx[1];
+                        if (sawitIdx.length >= 3) colMap.lr_sawit = sawitIdx[2];
+                        if (karetIdx.length >= 2) colMap.prod_karet = karetIdx[0];
+                        if (karetIdx.length >= 2) colMap.cc_karet = karetIdx[1];
+                        if (karetIdx.length >= 3) colMap.lr_karet = karetIdx[2];
+                        if (ppkIdx.length >= 1) colMap.prod_ppk = ppkIdx[0];
+                        if (ppkIdx.length >= 2) colMap.cc_ppk = ppkIdx[1];
+                        break;
                     }
                 }
-                if (newTren.length > 0) TREN_DATA = newTren;
+
+                // Ambil tepat 12 baris bulan dari sheet Tren (skip baris 'Total' / 'Jumlah' / 'Sd.')
+                const newTren = [];
+                const monthRows = [];
+                for (let r = 0; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!row) continue;
+                    const cellB = String(row[1] ?? '').trim();
+                    const cellBlower = cellB.toLowerCase();
+                    // Abaikan baris total/akumulasi tahunan
+                    if (cellBlower.startsWith('total') || cellBlower.startsWith('jumlah') || cellBlower.startsWith('sd.') || cellBlower.includes('tahun')) {
+                        continue;
+                    }
+                    const norm = normalizeMonthLabel(row[1], -1);
+                    const validMonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nop', 'Des'];
+                    if (validMonthNames.includes(norm)) {
+                        monthRows.push({ row, norm });
+                    }
+                }
+
+                // Pastikan urut Jan s/d Des (maksimal 12 bulan)
+                for (let mIdx = 0; mIdx < 12; mIdx++) {
+                    const targetMonth = MONTH_LABELS_12[mIdx];
+                    const found = monthRows.find(item => item.norm === targetMonth);
+                    const row = found ? found.row : [];
+                    newTren.push({
+                        bulan: targetMonth,
+                        prod_sawit: Number(row[colMap.prod_sawit]) || 0,
+                        prod_karet: Number(row[colMap.prod_karet]) || 0,
+                        prod_ppk: Number(row[colMap.prod_ppk]) || 0,
+                        cc_sawit: Number(row[colMap.cc_sawit]) || 0,
+                        cc_karet: Number(row[colMap.cc_karet]) || 0,
+                        cc_ppk: Number(row[colMap.cc_ppk]) || 0,
+                        lr_sawit: Number(row[colMap.lr_sawit]) || 0,
+                        lr_karet: Number(row[colMap.lr_karet]) || 0
+                    });
+                }
+                if (newTren.length === 12) TREN_DATA = newTren;
             }
 
             // B. Parse Sheet 'Data_Permintaan'

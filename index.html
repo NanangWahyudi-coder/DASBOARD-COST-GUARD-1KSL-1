@@ -412,7 +412,7 @@
             {"no": 2, "ce": "90021011KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-12-01", "objek": "Sewa Alat Spreader Untuk Menabur Pupuk di TM K.Sawit Tahun 2026", "no_pp": "PPAB/66/2026", "nilai": 141599214, "pic": "Teknik", "status": "Aman"}
         ];
 
-        let state = { crop: 'Karet', monthIdx: 9, status: 'ALL', tab: 'overview' };
+        let state = { crop: 'Sawit', monthIdx: 9, status: 'ALL', tab: 'overview' };
         let comboChartInstance = null;
         let lrChartInstance = null;
 
@@ -838,6 +838,32 @@
             }
 
             recalculateBudgetsFromRequests();
+
+            // Jika bulan aktif saat ini bernilai 0 pada semua komoditas, pilih bulan terakhir yang ada datanya
+            const curRow = TREN_DATA[state.monthIdx];
+            const curHasVal = curRow && (
+                Math.abs(curRow.prod_sawit) > 0 || Math.abs(curRow.prod_karet) > 0 || Math.abs(curRow.prod_ppk) > 0 ||
+                Math.abs(curRow.cc_sawit) > 0 || Math.abs(curRow.cc_karet) > 0 || Math.abs(curRow.cc_ppk) > 0 ||
+                Math.abs(curRow.lr_sawit) > 0 || Math.abs(curRow.lr_karet) > 0
+            );
+            if (!curHasVal) {
+                let lastActiveIdx = -1;
+                for (let i = TREN_DATA.length - 1; i >= 0; i--) {
+                    const r = TREN_DATA[i];
+                    if (
+                        Math.abs(r.prod_sawit) > 0 || Math.abs(r.prod_karet) > 0 || Math.abs(r.prod_ppk) > 0 ||
+                        Math.abs(r.cc_sawit) > 0 || Math.abs(r.cc_karet) > 0 || Math.abs(r.cc_ppk) > 0 ||
+                        Math.abs(r.lr_sawit) > 0 || Math.abs(r.lr_karet) > 0
+                    ) {
+                        lastActiveIdx = i;
+                        break;
+                    }
+                }
+                if (lastActiveIdx !== -1) {
+                    state.monthIdx = lastActiveIdx;
+                }
+            }
+
             buildMonthSlicer();
             refreshAll();
         }
@@ -966,8 +992,8 @@
             refreshAll();
         }
         function resetAllSlicers() {
-            state.crop = 'Karet'; state.monthIdx = 9; state.status = 'ALL';
-            setBudidaya('Karet'); setMonth(9); setStatusFilter('ALL');
+            state.crop = 'Sawit'; state.monthIdx = 9; state.status = 'ALL';
+            setBudidaya('Sawit'); setMonth(9); setStatusFilter('ALL');
         }
         function switchTab(tabName) {
             state.tab = tabName;

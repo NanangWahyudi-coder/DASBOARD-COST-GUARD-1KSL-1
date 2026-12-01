@@ -56,7 +56,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN BIAYA & PERMINTAAN BARAN-JASA KEBUN SEI SILAU</h1>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
                         <span id="excel-status-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             Mode: Data Bawaan (Upload Excel untuk Sinkronisasi)
                         </span>
@@ -941,6 +941,7 @@
                 const startP = pHeaderIdx !== -1 ? pHeaderIdx + 2 : 5;
                 const newAng = [];
                 let currentGroup = 'Umum';
+                let currentSectionCat = '';
                 for (let r = startP; r < rows.length; r++) {
                     const row = rows[r];
                     if (!row) continue;
@@ -952,16 +953,22 @@
                     if (!uraian) continue;
                     if (uLower.startsWith('total') || uLower.startsWith('jumlah')) continue;
 
-                    // Baris kategori/kelompok (misal: Tanaman Menghasilkan Karet) atau subtotal kelompok
+                    // Deteksi header section kategori pada sheet Pengawasan
+                    const secCat = classifyAnggaranCategory({ kategori: uraian, uraian: uraian });
                     if (!ce) {
-                        if (!uLower.startsWith('tm.') && !uLower.startsWith('tm ') && !uLower.startsWith('pabrik') && !uLower.startsWith('overhead') && !uLower.startsWith('admi')) {
+                        if (secCat) {
+                            currentSectionCat = secCat;
+                            currentGroup = uraian;
+                        } else if (!uLower.startsWith('tm.') && !uLower.startsWith('tm ') && !uLower.startsWith('pabrik') && !uLower.startsWith('overhead') && !uLower.startsWith('admi')) {
                             currentGroup = uraian;
                         }
                         continue;
                     }
 
+                    const itemCat = classifyAnggaranCategory({ kategori: currentSectionCat, group: currentGroup, uraian: uraian, ce: ce }) || currentSectionCat || '';
                     newAng.push({
                         group: currentGroup,
+                        kategori: itemCat,
                         ce: ce,
                         uraian: uraian,
                         anggaran: ang,
@@ -1212,6 +1219,9 @@
         function setStatusFilter(st) {
             state.status = st;
             document.querySelectorAll('#slicer-status .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+            if (st !== 'ALL' && state.tab !== 'anggaran') {
+                switchTab('anggaran');
+            }
             refreshAll();
         }
         function resetAllSlicers() {
@@ -1375,24 +1385,30 @@
         ];
 
         function classifyAnggaranCategory(item) {
-            const rawCat = String((item && (item.kategori || item.group || item.uraian || item.ce)) || '').toUpperCase();
-            const ceCode = String((item && item.ce) || '').toUpperCase();
-            if (rawCat.includes('ADMI') || rawCat.includes('UMUM') || ceCode.endsWith('AU') || ceCode.includes('ADM')) {
+            const katExplicit = String((item && item.kategori) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+            const grpAndUraian = [
+                item && item.group,
+                item && item.uraian,
+                item && item.objek
+            ].map(v => String(v || '').toUpperCase()).join(' ');
+            const ceCode = String((item && item.ce) || '').toUpperCase().trim();
+
+            if (katExplicit === 'ADMI. UMUM' || katExplicit === 'ADMI UMUM' || katExplicit === 'ADM. UMUM' || katExplicit.includes('ADMI') || katExplicit.includes('UMUM') || grpAndUraian.includes('ADMI. UMUM') || grpAndUraian.includes('ADM. UMUM') || ceCode.endsWith('AU')) {
                 return 'ADMI. UMUM';
             }
-            if (rawCat.includes('OVERHEAD') || rawCat.includes('OVH') || ceCode.endsWith('OH') || ceCode.includes('OVH')) {
+            if (katExplicit === 'OVERHEAD' || katExplicit.includes('OVERHEAD') || katExplicit.includes('OVH') || grpAndUraian.includes('OVERHEAD') || ceCode.endsWith('OH')) {
                 return 'OVERHEAD';
             }
-            if (rawCat.includes('PABRIK') || rawCat.includes('PPK') || ceCode.endsWith('PPK') || ceCode.includes('PBK')) {
+            if (katExplicit === 'PABRIK KARET' || katExplicit.includes('PABRIK') || katExplicit.includes('PPK') || grpAndUraian.includes('PABRIK KARET') || grpAndUraian.includes('PENGOLAHAN KARET') || ceCode.endsWith('PPK') || ceCode.endsWith('PBK')) {
                 return 'PABRIK KARET';
             }
-            if (rawCat.includes('KELAPA SAWIT') || rawCat.includes('SAWIT') || rawCat.includes('KS.') || ceCode.endsWith('KS')) {
+            if (katExplicit === 'TM. KELAPA SAWIT' || katExplicit === 'TM KELAPA SAWIT' || katExplicit.includes('SAWIT') || katExplicit.includes('KS') || grpAndUraian.includes('KELAPA SAWIT') || grpAndUraian.includes('SAWIT') || ceCode.endsWith('KS')) {
                 return 'TM. KELAPA SAWIT';
             }
-            if (rawCat.includes('KARET') || rawCat.includes('KR.') || ceCode.endsWith('KR')) {
+            if (katExplicit === 'TM. KARET' || katExplicit === 'TM KARET' || katExplicit.includes('KARET') || katExplicit.includes('KR') || grpAndUraian.includes('KARET') || ceCode.endsWith('KR')) {
                 return 'TM. KARET';
             }
-            return 'TM. KELAPA SAWIT';
+            return '';
         }
 
         function renderAnggaranTable() {
@@ -1423,28 +1439,151 @@
             }).join('');
         }
 
+        function resolvePermintaanByPengawasan(permItem) {
+            const ceClean = String((permItem && permItem.ce) || '').trim().toUpperCase();
+            // 1. Cocokkan langsung dengan Cost Element pada sheet Pengawasan
+            let pengMatch = ANGGARAN_DATA.find(a => String(a.ce || '').trim().toUpperCase() === ceClean);
+
+            // 2. Jika CE belum persis sama, cek berdasarkan klasifikasi kategori & kecocokan kata kunci uraian
+            const permCat = classifyAnggaranCategory(permItem);
+            if (!pengMatch && permCat) {
+                const candidates = ANGGARAN_DATA.filter(a => classifyAnggaranCategory(a) === permCat);
+                const objWords = String((permItem && permItem.objek) || '')
+                    .toLowerCase()
+                    .split(/[^a-z0-9]+/)
+                    .filter(w => w.length >= 4);
+                if (candidates.length > 0) {
+                    pengMatch = candidates.find(c =>
+                        objWords.some(w => String(c.uraian || '').toLowerCase().includes(w))
+                    ) || candidates[0];
+                }
+            }
+
+            const resolvedCat = (pengMatch && classifyAnggaranCategory(pengMatch))
+                || permCat
+                || (permItem && permItem.kategori)
+                || '-';
+            const resolvedUraian = (pengMatch && pengMatch.uraian) || '';
+            const resolvedGroup = (pengMatch && pengMatch.group) || '';
+            const resolvedCE = (pengMatch && pengMatch.ce) || (permItem && permItem.ce) || '-';
+
+            return {
+                cat: resolvedCat,
+                ce: resolvedCE,
+                uraianPengawasan: resolvedUraian,
+                groupPengawasan: resolvedGroup,
+                pengMatch
+            };
+        }
+
         function renderPermintaanTable() {
             const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
-            const filtered = PERMINTAAN_DATA.filter(r => {
-                const cat = classifyAnggaranCategory(r);
+
+            // Petakan urutan Cost Element sesuai sheet Pengawasan agar tampil persis mengikuti sheet Pengawasan
+            const pengOrderMap = new Map();
+            ANGGARAN_DATA.forEach((a, idx) => {
+                pengOrderMap.set(String(a.ce || '').trim().toUpperCase(), idx);
+            });
+
+            const enriched = PERMINTAAN_DATA.map((r, origIdx) => {
+                const info = resolvePermintaanByPengawasan(r);
+                const ceKey = String(info.ce || r.ce || '').trim().toUpperCase();
+                const pengIdx = pengOrderMap.has(ceKey) ? pengOrderMap.get(ceKey) : 999999;
+                return {
+                    item: r,
+                    cat: info.cat,
+                    ceRef: info.ce,
+                    uraianPengawasan: info.uraianPengawasan,
+                    groupPengawasan: info.groupPengawasan,
+                    pengMatch: info.pengMatch,
+                    pengIdx,
+                    origIdx
+                };
+            });
+
+            enriched.sort((a, b) => {
+                if (a.pengIdx !== b.pengIdx) return a.pengIdx - b.pengIdx;
+                return a.origIdx - b.origIdx;
+            });
+
+            const filtered = enriched.filter(({ item: r, cat, ceRef, uraianPengawasan, groupPengawasan }) => {
                 const matchCat = state.status === 'ALL' || cat === state.status;
                 if (!matchCat) return false;
                 if (!q) return true;
-                return r.objek.toLowerCase().includes(q) || r.kategori.toLowerCase().includes(q) || r.no_pp.toLowerCase().includes(q) || r.ce.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+                return (
+                    String(r.objek || '').toLowerCase().includes(q) ||
+                    String(r.kategori || '').toLowerCase().includes(q) ||
+                    String(r.no_pp || '').toLowerCase().includes(q) ||
+                    String(r.ce || '').toLowerCase().includes(q) ||
+                    String(ceRef || '').toLowerCase().includes(q) ||
+                    String(cat || '').toLowerCase().includes(q) ||
+                    String(uraianPengawasan || '').toLowerCase().includes(q) ||
+                    String(groupPengawasan || '').toLowerCase().includes(q)
+                );
             });
 
-            document.getElementById('permintaan-count').innerText = `${filtered.length} item`;
-            document.getElementById('permintaan-table-body').innerHTML = filtered.slice().reverse().map(r => `
-                <tr class="hover:bg-slate-800/40 transition">
-                    <td class="py-2.5 px-3 font-mono text-sky-300">${r.no_pp}</td>
-                    <td class="py-2.5 px-3 font-mono text-emerald-300">${r.ce}</td>
-                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.tanggal}</td>
-                    <td class="py-2.5 px-3 text-slate-300">${r.kategori}</td>
-                    <td class="py-2.5 px-3 text-white max-w-md truncate" title="${r.objek}">${r.objek}</td>
-                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.pic}</td>
-                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
-                </tr>
-            `).join('');
+            const totalNilaiPerm = filtered.reduce((sum, entry) => sum + Number(entry.item.nilai || 0), 0);
+            const labelCat = state.status === 'ALL' ? 'Semua Kategori' : state.status;
+            document.getElementById('permintaan-count').innerText = `${filtered.length} permintaan (${labelCat}) • Total: ${fmtRp(totalNilaiPerm)}`;
+
+            // Daftar pos/baris pada sheet Pengawasan untuk kategori aktif (atau semua)
+            const pengPosInCat = ANGGARAN_DATA.filter(a => {
+                const aCat = classifyAnggaranCategory(a);
+                const matchCat = state.status === 'ALL' || aCat === state.status;
+                if (!matchCat) return false;
+                if (!q) return true;
+                return (
+                    String(a.ce || '').toLowerCase().includes(q) ||
+                    String(a.uraian || '').toLowerCase().includes(q) ||
+                    String(a.group || '').toLowerCase().includes(q) ||
+                    String(aCat || '').toLowerCase().includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                const posInfoHtml = pengPosInCat.length > 0
+                    ? `<div class="mt-2 text-[11px] text-slate-400">
+                        Pos Cost Element di sheet Pengawasan untuk <span class="text-sky-300 font-mono">${labelCat}</span>:
+                        <span class="text-slate-300">${pengPosInCat.map(p => `${p.ce} (${p.uraian})`).join(', ')}</span>
+                       </div>`
+                    : '';
+                document.getElementById('permintaan-table-body').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-6 px-4 text-center text-slate-400">
+                            <div>Belum ada rincian permintaan barang & jasa untuk kategori <span class="font-semibold text-emerald-300">${labelCat}</span>.</div>
+                            ${posInfoHtml}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            document.getElementById('permintaan-table-body').innerHTML = filtered.map(({ item: r, cat, ceRef, uraianPengawasan, groupPengawasan, pengMatch }) => {
+                const pengMetaParts = [];
+                if (uraianPengawasan) pengMetaParts.push(`Uraian: ${uraianPengawasan}`);
+                if (groupPengawasan) pengMetaParts.push(`Kelompok: ${groupPengawasan}`);
+                if (pengMatch) pengMetaParts.push(`Sisa Pagu: ${fmtRp(pengMatch.sisa)}`);
+                const subInfo = pengMetaParts.length > 0
+                    ? `<div class="text-[11px] text-slate-400 mt-0.5 font-mono">Sheet Pengawasan • ${pengMetaParts.join(' | ')}</div>`
+                    : '';
+                const ceDisplay = (ceRef && ceRef !== '-' && ceRef !== r.ce)
+                    ? `<span title="CE Asli: ${r.ce || '-'}">${ceRef}</span>`
+                    : (r.ce || ceRef || '-');
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 font-mono text-sky-300">${r.no_pp || '-'}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300">${ceDisplay}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${r.tanggal || '-'}</td>
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700 text-[11px] font-medium">${cat}</span></td>
+                        <td class="py-2.5 px-3 text-white" title="${r.objek || ''}">
+                            <div>${r.objek || '-'}</div>
+                            ${subInfo}
+                        </td>
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${r.pic || '-'}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
+                    </tr>
+                `;
+            }).join('');
         }
 
 
